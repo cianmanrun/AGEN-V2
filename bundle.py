@@ -34,13 +34,15 @@ for url, (mime, path) in assets.items():
     print(f"  {url:40s} -> inlined ({before - after} replacements, {path.stat().st_size:>7} bytes raw)")
     replacements += before - after
 
-for script_name in ('live-ca.js', 'runway-chart.js'):
+for script_name in ('live-ca.js', 'runway-chart.js', 'workspace-shell.js', 'recent-settlements.js'):
     script_tag = f'<script src="./scripts/{script_name}"></script>'
     if script_tag not in html:
         raise RuntimeError(f'{script_name} reference not found')
     script_source = (ROOT / 'scripts' / script_name).read_text(encoding='utf-8')
     html = html.replace(script_tag, '<script>\n' + script_source + '\n</script>')
 
+html = html.replace('<link rel="stylesheet" href="./workspace.css">', '<style>' + (ROOT / 'workspace.css').read_text(encoding='utf-8') + '</style>')
+html = html.replace('<head>', '<head><base href="../">', 1)
 OUT.write_text(html, encoding="utf-8")
 print()
 print(f"total: {replacements} URLs inlined")

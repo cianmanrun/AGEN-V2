@@ -1,5 +1,12 @@
 (function () {
   // A deterministic product illustration. No wallet, price, or live agent data is implied.
+  const expand=document.getElementById('expand-runway');
+  if(expand)expand.addEventListener('click',()=>{
+    const full=expand.closest('.chart-wrap').classList.toggle('expanded');
+    expand.setAttribute('aria-expanded',String(full));
+    expand.textContent=full?'Compact chart':'Expand chart';
+    if(full)expand.closest('.chart-wrap').scrollIntoView({block:'nearest'});
+  });
   const N = 256;
   const balance = [];
   const net = [];
