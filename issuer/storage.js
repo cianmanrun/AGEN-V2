@@ -57,6 +57,7 @@ export async function publish(wallet, draft, art, progress) {
     description: draft.description,
     image,
     showName: true,
+    agen_v2: { version: 1, service: draft.service },
     createdOn: location.origin + location.pathname,
     website: draft.website || undefined,
     twitter: draft.x || undefined,

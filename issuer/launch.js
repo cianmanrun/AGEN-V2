@@ -4,9 +4,11 @@ import BN from 'bn.js';
 import bs58 from 'bs58';
 import {publish} from './storage.js';
 
+const pumpProgram=new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
+const [launchIndex]=PublicKey.findProgramAddressSync([new TextEncoder().encode('agen-v2-launch-directory-v1')],pumpProgram);
 const mainnet = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const endpoints = ['https://solana.api.pocket.network','https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];
-async function mainnetConnection() {
+export async function mainnetConnection() {
   for (const endpoint of endpoints) {
     const c = new Connection(endpoint,{commitment:'confirmed',disableRetryOnRateLimit:true,fetch:(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(10000)})});
     try { if (await c.getGenesisHash()===mainnet) return c; } catch {}
@@ -28,7 +30,9 @@ export async function prepare(c,payer,mint,draft,uri) {
     instructions=await PUMP_SDK.createV2AndBuyInstructions({...opts,global,amount:tokens,solAmount});
   }
   const {blockhash,lastValidBlockHeight}=await c.getLatestBlockhash('confirmed');
-  const message=new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[ComputeBudgetProgram.setComputeUnitLimit({units:600000}),...instructions]}).compileToV0Message();
+  const budget=ComputeBudgetProgram.setComputeUnitLimit({units:600000});
+  budget.keys.push({pubkey:launchIndex,isSigner:false,isWritable:false});
+  const message=new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[budget,...instructions]}).compileToV0Message();
   return {tx:new VersionedTransaction(message),lastValidBlockHeight};
 }
 async function optimize(file) {
@@ -70,7 +74,7 @@ export async function issue(wallet,draft,progress) {
   if(prior){progress('Checking your previous submission');return confirm(c,JSON.parse(prior),key);}
   const payer=new PublicKey(wallet.address),mint=Keypair.generate();
   if(new TextEncoder().encode(draft.tokenName).length>32)throw Error('Coin names may use up to 32 UTF-8 bytes.');
-  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
+  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:draft.service,website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
   progress('Simulating your launch on Solana');
   const {tx,lastValidBlockHeight}=await prepare(c,payer,mint.publicKey,draft,uri);
   const sim=await c.simulateTransaction(tx,{sigVerify:false,commitment:'confirmed'});
@@ -86,4 +90,35 @@ export async function resume(wallet,progress) {
   const key=pendingKey(wallet.address),entry=localStorage.getItem(key);
   if(!entry)return null;
   progress('Checking previous submission');return confirm(await mainnetConnection(),JSON.parse(entry),key);
+}
+
+export async function directory(before) {
+  const c=await mainnetConnection();
+  const signatures=await c.getSignaturesForAddress(launchIndex,{before,limit:12},'confirmed');
+  const records=[];
+  for(const item of signatures.filter(x=>!x.err)){
+    const tx=await c.getParsedTransaction(item.signature,{commitment:'confirmed',maxSupportedTransactionVersion:0});
+    if(!tx)throw Error('Transaction details are temporarily unavailable.');
+    const ins=tx.transaction.message.instructions;
+    if(!ins.some(ix=>ix.programId.equals(ComputeBudgetProgram.programId)&&ix.accounts?.some(k=>k.equals(launchIndex))))continue;
+    for(const ix of ins){
+      if(!ix.programId.equals(pumpProgram)||!ix.data)continue;
+      const bytes=Buffer.from(bs58.decode(ix.data));
+      if(bytes.subarray(0,8).toString('hex')!=='d6904cec5f8b31b4')continue;
+      let offset=8;
+      function string(){const n=bytes.readUInt32LE(offset);offset+=4;const value=bytes.subarray(offset,offset+n).toString('utf8');offset+=n;return value;}
+      const name=string(),symbol=string(),uri=string();
+      records.push({name,symbol,uri,mint:ix.accounts[0].toBase58(),payer:ix.accounts[5].toBase58(),signature:item.signature});
+    }
+  }
+  return {records,next:signatures.length===12?signatures.at(-1).signature:null};
+}
+export async function inspectMint(value){
+  const mint=new PublicKey(value.trim());
+  const c=await mainnetConnection();
+  const account=(await c.getParsedAccountInfo(mint,'confirmed')).value;
+  const parsed=account?.data?.parsed;
+  if(parsed?.type!=='mint')throw Error('No mint account found at that address.');
+  const meta=parsed.info.extensions?.find(e=>e.extension==='tokenMetadata')?.state;
+  return {mint:mint.toBase58(),name:meta?.name,symbol:meta?.symbol,uri:meta?.uri,decimals:parsed.info.decimals};
 }

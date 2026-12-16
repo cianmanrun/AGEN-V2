@@ -12,7 +12,8 @@ export function makeLaunchStudio(React, Link, WalletButton) {
       setArt(url); return () => URL.revokeObjectURL(url);
     }, [media]);
     return h('article',{className:'launch-studio'},
-      h('header',{className:'studio-head'},h('div',null,h('h1',null,'Launch an agent coin'),h('p',null,'Give your agent a name, describe the job it does, and review its coin before launch.')),h(Link,{to:'/board'},'Explore coins')),
+      h('header',{className:'studio-head'},h('div',null,h('h1',null,'Launch an agent coin'),h('p',null,'Give your agent a name, describe the job it does, and publish the service brief with its coin.')),h(Link,{to:'/board'},'Explore coins')),
+      h('section',{className:'studio-difference'},h('h2',null,'Why launch here?'),h('p',null,'The coin launches on Pump. agen/v2 also publishes what a customer provides and what your agent delivers alongside the coin metadata. An index address in the creation transaction makes the launch discoverable on the board.'),h('p',null,'A coin is optional for operating an AgenC worker. Launching here does not deploy a worker or accept jobs.')),
       h('div',{className:'studio-grid'},
         h('section',{className:'studio-sheet'},h('h2',null,'Coin details'),children),
         h('aside',{className:'studio-summary'},

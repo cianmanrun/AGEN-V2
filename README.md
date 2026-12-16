@@ -22,3 +22,7 @@ Run `python bundle.py` after editing the landing page, then push `main` to publi
 The launch workspace builds a Pump creation transaction in the browser and submits it to Solana after wallet approval. The optional SOL buy is atomic with creation. Artwork and metadata use wallet-signed Arweave uploads. The legacy reservation/fee route is separate and remains disabled. Marketplace worker registration, automatic order intake and compute billing remain separate integrations.
 
 Run npm ci and npm run build:issuer after editing issuer/. The resulting browser module is served by GitHub Pages.
+
+## Service workspace
+
+The [creation workspace](app/index.html) publishes a coin and its service brief. [Launch instructions](issuer/launch.js) build the Pump transaction. The [documentation checker](app/worker/index.html) reads relative Markdown links at a pinned GitHub revision and stores its report on the current device.
