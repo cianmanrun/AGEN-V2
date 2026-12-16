@@ -7,7 +7,9 @@ export function saveRun(row) {
   window.dispatchEvent(new Event('agen-records'));
 }
 function records(key) {
-  return Object.keys(localStorage).filter(k=>k.startsWith(key)).flatMap(k=>{
+  let keys;
+  try { keys=Object.keys(localStorage); } catch { return []; }
+  return keys.filter(k=>k.startsWith(key)).flatMap(k=>{
     try { const value=JSON.parse(localStorage.getItem(k)); return value && typeof value==='object'?[value]:[]; }
     catch { return []; }
   });
@@ -46,4 +48,3 @@ export function workerPath(row,rerun=false) {
   if(rerun){q.set('repo',row.repo);q.set('file',row.file);if(row.sha)q.set('revision',row.sha);}
   return '/worker/'+(q.size?'?'+q:'');
 }
-
