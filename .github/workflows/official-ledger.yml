@@ -1,0 +1,38 @@
+name: Official token ledger
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3,18,33,48 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: official-token-ledger
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: token-ledger
+          path: ledger
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests==2.32.5
+      - name: Index finalized receipts
+        env:
+          SOLANA_RPC: ${{ secrets.LEDGER_SOLANA_RPC }}
+        run: python scripts/token_ledger.py ledger --limit 900
+      - name: Publish verified checkpoint
+        working-directory: ledger
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add queue.json.gz official-ledger.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Index finalized AGEN/V2 receipts'
+            git push origin HEAD:token-ledger
+          fi
