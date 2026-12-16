@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve('app');
-const pages = ['index.html', 'launch/index.html', 'registry/index.html', 'bonds/index.html', 'docs/index.html'];
+const pages = ['index.html', 'launch/index.html', 'registry/index.html', 'board/index.html', 'bonds/index.html', 'docs/index.html'];
 const image = 'https://cianmanrun.github.io/AGEN-V2/agen-v2.png';
 
 for (const page of pages) {
@@ -26,7 +26,7 @@ for (const page of pages) {
   fs.writeFileSync(file, html);
 }
 
-const bundle = path.join(root, 'assets/agen-v2-7ff992fc2.js');
+const bundle = path.join(root, 'assets/agen-v2-076ab1c57.js');
 let javascript = fs.readFileSync(bundle, 'utf8');
 const oldRouter = 'x.jsx(SB,{children:x.jsxs(gB,{children:[';
 const newRouter = 'x.jsx(SB,{basename:location.hostname==="cianmanrun.github.io"?"/AGEN-V2/app":"/app",children:x.jsxs(gB,{children:[';
