@@ -1,5 +1,7 @@
 import {runs,launches,expenses,saveExpense,sol,workerPath} from './work-records.js';
 
+import {downloadJSON} from './release-review.js';
+
 export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPanel}){
   const h=R.createElement;
   const metric=(label,value)=>h('div',{key:label},h('dt',null,label),h('dd',null,value));
@@ -26,6 +28,10 @@ export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPane
     },[mint]);
     const bound=ledger?.mint===mint&&(!receipt||ledger?.signature===receipt)?ledger:null;
     const rows=R.useMemo(()=>runs().filter(r=>!mint||r.mint===mint),[refresh,mint]);
+    const [query,setQuery]=R.useState(''),[state,setState]=R.useState('all'),[index,setIndex]=R.useState(0);
+    const term=query.trim().toLowerCase();
+    const matches=rows.filter(r=>(state==='all'||r.state===state)&&[r.repo,r.file,r.sha,r.id].some(s=>String(s||'').toLowerCase().includes(term)));
+    const pages=Math.max(1,Math.ceil(matches.length/10)),current=Math.min(index,pages-1);
     const costs=R.useMemo(()=>mint?expenses(mint):[],[refresh,mint]);
     const total=costs.reduce((n,r)=>n+BigInt(r.lamports),0n);
     const known=R.useMemo(()=>launches(),[refresh]);
@@ -48,8 +54,14 @@ export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPane
         bound&&readError&&para('Last successful read is displayed. Latest refresh failed.'),h('button',{className:'brief-button',onClick:()=>reload(n=>n+1)},'Refresh chain data')),
       section('Run activity',para('This browser records each run when it starts and again when it finishes. A start without an outcome can be retried.'),
         h('dl',{className:'av-metrics'},...['started','completed','failed'].map(state=>metric(state==='started'?'Awaiting outcome':state==='completed'?'Completed':'Failed',String(rows.filter(r=>r.state===state).length)))),
-        ...rows.slice(0,100).map(r=>h('article',{key:r.id,className:'av-record'},h('h3',null,r.repo+' / '+r.file),para(r.state+' · '+new Date(r.started||r.time).toLocaleString()+(r.started&&r.state!=='started'?' · '+((Date.parse(r.time)-Date.parse(r.started))/1000).toFixed(1)+' s':'')),
+        nav('/review','Open release review'),
+        h('div',{className:'review-filter'},h('label',null,'Search runs',h('input',{type:'search',value:query,placeholder:'Repository, file, commit or run ID',onChange:e=>{setQuery(e.target.value);setIndex(0);}})),h('label',null,'Run state',h('select',{value:state,onChange:e=>{setState(e.target.value);setIndex(0);}},...['all','started','completed','failed'].map(s=>h('option',{key:s,value:s},s==='all'?'All states':s))))),
+        h('p',{'aria-live':'polite'},matches.length+(matches.length===1?' matching run':' matching runs')),
+        h('button',{className:'brief-button',disabled:!matches.length,onClick:()=>downloadJSON('agen-v2-run-history.json',{schema:1,exported:new Date().toISOString(),runs:matches})},'Export matching runs'),
+        ...matches.slice(current*10,current*10+10).map(r=>h('article',{key:r.id,className:'av-record'},h('h3',null,r.repo+' / '+r.file),para(r.state+' · '+new Date(r.started||r.time).toLocaleString()+(r.started&&r.state!=='started'?' · '+((Date.parse(r.time)-Date.parse(r.started))/1000).toFixed(1)+' s':'')),
           r.error&&para(r.error),nav(workerPath(r,true),r.state==='completed'?'Open these inputs':'Retry these inputs'),r.state==='completed'&&h('details',null,h('summary',null,'View work report'),report(r)))),
+        pages>1&&h('div',{className:'review-actions'},h('button',{className:'brief-button',disabled:current===0,onClick:()=>setIndex(current-1)},'Previous'),h('span',null,'Page '+(current+1)+' of '+pages),h('button',{className:'brief-button',disabled:current===pages-1,onClick:()=>setIndex(current+1)},'Next')),
+        !matches.length&&rows.length>0&&para('No runs match these filters.'),
         !rows.length&&nav(worker,'Run your first check')),verifyPanel());
   };
 }

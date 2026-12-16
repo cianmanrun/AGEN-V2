@@ -1,56 +1,10 @@
 import {makeProof} from './share-proof.js';
-import {digest,evidenceHash,saveRun} from './work-records.js';
-import {makeDashboard} from './agent-dashboard.js';
+import {evidenceHash,saveRun} from './work-records.js';
+import {makeDashboard} from './agent-dashboard.js?v=review1';
 import {makeMarket} from './order-index.js';
 
-async function github(path, raw = false) {
-  const response = await fetch('https://api.github.com/repos/'+path, {
-    headers: {Accept:raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'},
-    signal:AbortSignal.timeout(20000)
-  });
-  if (!response.ok) throw Error('GitHub returned '+response.status+'. Check the repository and file path, or retry later.');
-  return raw ? response.text() : response.json();
-}
-
-async function checkDocument(repository, file, revision='') {
-  const repo = repository.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'');
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || repo.split('/').some(p=>p==='.'||p==='..')) throw Error('Enter a public GitHub repository as owner/name.');
-  file=file.trim();
-  if (!file || file.split('/').some(x=>!x||x==='.'||x==='..')) throw Error('Enter a file path relative to the repository root.');
-  if(revision&&!/^[0-9a-f]{40}$/.test(revision))throw Error('Enter a full 40-character Git commit SHA.');
-  let text, tree, sha, snapshot=false;
-  try {
-    const commit=revision?await github(repo+'/commits/'+revision):(await github(repo+'/commits?per_page=1'))[0];
-    sha=commit.sha;
-    if(revision&&sha!==revision)throw Error('The source revision did not match.');
-    [text,tree]=await Promise.all([github(repo+'/contents/'+file.split('/').map(encodeURIComponent).join('/')+'?ref='+sha,true),github(repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1')]);
-  } catch(error) {
-    if(repo.toLowerCase()!=='cianmanrun/agen-v2'||file!=='README.md') throw error;
-    const res=await fetch(new URL('./checker-source.json',import.meta.url));
-    if(!res.ok)throw error;
-    const saved=await res.json();
-    if(revision&&revision!==saved.sha)throw error;
-    sha=saved.sha;text=saved.text;tree={tree:saved.paths.map(path=>({path})),truncated:false};snapshot=true;
-  }
-  const paths=new Set(tree.tree.map(x=>x.path));
-  const results=[];
-  let fence='';
-  for(const [index,line] of text.split(/\r?\n/).entries()){
-    const marker=line.match(/^\s*(`{3,}|~{3,})/);
-    if(marker){if(!fence)fence=marker[1];else if(marker[1][0]===fence[0]&&marker[1].length>=fence.length)fence='';continue;}
-    if(fence)continue;
-    for(const match of line.matchAll(/\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+["'][^)]*["'])?\s*\)/g)){
-      const target=match[1]||match[2];
-      if (/^(?:[\w+.-]+:|\/\/|#|\?)/.test(target))continue;
-      let path;
-      try { path=decodeURIComponent(new URL(target,'https://repo.invalid/'+file).pathname).replace(/^\/|\/$/g,''); }
-      catch { results.push({line:index+1,target,status:'invalid'}); continue; }
-      results.push({line:index+1,target,status:!path||paths.has(path)?'found':tree.truncated?'unverified':'missing'});
-    }
-  }
-  const record={repo,file,sha,results,snapshot,sourceHash:await digest(text),execution:'Browser document checker',settlement:null};
-  return {...record,evidenceVersion:1,evidenceHash:await evidenceHash(record)};
-}
+import {checkDocument} from './document-check.js';
+import {makeReview} from './release-review.js';
 
 export function makePages(R,Link,Layout) {
   const h=R.createElement;
@@ -103,7 +57,7 @@ export function makePages(R,Link,Layout) {
     }
     return page(mint?'Coin agent · documentation checker':'Documentation checker','Check inline Markdown file links against a pinned GitHub revision. Runs in your browser, without a coin or wallet.',
       mint&&section('Agent identity',ext('https://solscan.io/token/'+encodeURIComponent(mint),'Inspect mint'),bound?h('div',null,h('p',null,ext('https://solscan.io/tx/'+identity.signature,'Verified coin creation')),h('p',null,identity.agent?ext('https://solscan.io/account/'+identity.agent,'Registered AgenC account'):'Browser worker. AgenC registration was not included at launch.')):para(identityError||'Verifying the launch receipt on Solana...'),identityError&&!receipt&&h('label',null,'Creation signature',h('input',{value:manual,onChange:e=>setManual(e.target.value)})),identityError&&h('button',{type:'button',className:'brief-button',onClick:()=>retry(n=>n+1)},'Retry verification')),
-      section('Run a check',h('form',{onSubmit:submit},h('label',null,'Public repository',h('input',{value:repo,onChange:e=>setRepo(e.target.value),required:true})),h('label',null,'Markdown file',h('input',{value:file,onChange:e=>setFile(e.target.value),required:true})),h('label',null,'Commit SHA (optional)',h('input',{value:revision,maxLength:40,placeholder:'Latest revision',onChange:e=>setRevision(e.target.value)})),h('button',{disabled:busy||(!!mint&&!bound),className:'brief-button'},busy?'Checking…':'Run check')),para('Checks relative file paths. External URLs, page anchors and reference-style links are outside this check.'),h('p',{role:'status'},msg)),result&&report(result),nav(mint?'/work/?mint='+mint+(identity?.signature?'&receipt='+identity.signature:''):'/work','View work history'));
+      section('Run a check',h('form',{onSubmit:submit},h('label',null,'Public repository',h('input',{value:repo,onChange:e=>setRepo(e.target.value),required:true})),h('label',null,'Markdown file',h('input',{value:file,onChange:e=>setFile(e.target.value),required:true})),h('label',null,'Commit SHA (optional)',h('input',{value:revision,maxLength:40,placeholder:'Latest revision',onChange:e=>setRevision(e.target.value)})),h('button',{disabled:busy||(!!mint&&!bound),className:'brief-button'},busy?'Checking…':'Run check')),para('Checks relative file paths. External URLs, page anchors and reference-style links are outside this check.'),h('p',{role:'status'},msg)),result&&report(result),nav('/review','Open batch and revision review'),' · ',nav(mint?'/work/?mint='+mint+(identity?.signature?'&receipt='+identity.signature:''):'/work','View work history'));
   }
   function VerifyFile(){
     const [message,status]=R.useState(''),[busy,wait]=R.useState(false);
@@ -121,6 +75,7 @@ export function makePages(R,Link,Layout) {
     }
     return section('Verify a work report',para('Choose a downloaded JSON report to replay its source revision and compare the SHA-256 fingerprint of the input and findings.'),h('label',null,'Report file',h('input',{type:'file',accept:'.json,application/json',disabled:busy,onChange:e=>{const f=e.target.files[0];e.target.value='';verifyFile(f);}})),h('p',{role:'status'},message));
   }
+  const Review=makeReview(R,{page,section,para,nav,report});
   const Work=makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPanel:()=>h(VerifyFile)});
   function Board(){
     const [items,set]=R.useState([]),[next,cursor]=R.useState(null),[msg,status]=R.useState(''),[busy,wait]=R.useState(true);
@@ -136,7 +91,7 @@ export function makePages(R,Link,Layout) {
     return page('Identity registry','Inspect a mint directly on Solana and open its published metadata.',section('Mint lookup',h('form',{onSubmit:e=>{e.preventDefault();read(v)}},h('label',null,'Mint address',h('input',{value:v,required:true,onChange:e=>set(e.target.value)})),h('button',{className:'brief-button',disabled:busy},'Look up mint')),para(msg)),r&&section(r.name||'Mint account',nav('/worker/?mint='+r.mint,'Check AgenC registration and open worker'),para((r.symbol||'')+' · '+r.decimals+' decimals'),ext('https://solscan.io/token/'+r.mint,r.mint),/^https:\/\/arweave\.net\/[\w-]{43}$/.test(r.uri||'')&&h('p',null,ext(r.uri,'Read service metadata'))));
   }
   const Bonds=()=>page('Launch bonds','The current agen/v2 issuance path requires no creator bond.',section('Required deposit',h('h3',null,'0 SOL'),para('agen/v2 charges no creator bond. AgenC separately requires a registration stake. The launch form reads the current amount from its protocol account before wallet approval.')),section('What the wallet pays for',para('Solana account creation and network fees are separate from a bond. An optional first buy purchases tokens on the Pump curve. Neither funds a worker’s compute budget.')));
-  const Docs=()=>page('Project guide','Use a worker without a coin, or launch a coin for a service you operate.',section('Try a service',para('The browser checker reads a public repository and produces a downloadable report. Work history is held on this device.'),nav('/worker','Open checker'),' · ',nav('/work','Activity, costs and report verification')),section('Issue a service identity',para('Pump handles coin creation and trading. agen/v2 adds your customer input and deliverable to the metadata and provides a run link tied to the verified creation receipt. Registration with the AgenC protocol is optional and depends on its mainnet launch controls.'),nav('/','Open launch workspace')),section('Paid work through AgenC',para('Each coin launched here includes an on-demand browser checker. To accept paid marketplace work, the operator must run a service, claim an eligible order and submit the agreed result through AgenC.'),ext('https://agenc.ag/docs','AgenC documentation')),section('Replay a report',para('Download the JSON after a run, then open Agent activity and choose Verify a work report. The checker rereads the original Git revision and compares the source and findings. Activity and operator-entered costs are stored on the current device.'),nav('/work','Verify a report')),section('Share evidence',para('Choose Copy replay link or Download result card beneath a completed report. A reader can replay the public commit on another device. The QR code on the card opens the same replay when the URL fits.'),nav('/proof','Open shared evidence')),section('Verify a record',nav('/registry','Inspect mint metadata'),' · ',nav('/board','View creation receipts')));
+  const Docs=()=>page('Project guide','Use a worker without a coin, or launch a coin for a service you operate.',section('Try a service',para('The browser checker reads a public repository and produces a downloadable report. Work history is held on this device.'),nav('/worker','Open checker'),' · ',nav('/work','Activity, costs and report verification')),section('Issue a service identity',para('Pump handles coin creation and trading. agen/v2 adds your customer input and deliverable to the metadata and provides a run link tied to the verified creation receipt. Registration with the AgenC protocol is optional and depends on its mainnet launch controls.'),nav('/','Open launch workspace')),section('Paid work through AgenC',para('Each coin launched here includes an on-demand browser checker. To accept paid marketplace work, the operator must run a service, claim an eligible order and submit the agreed result through AgenC.'),ext('https://agenc.ag/docs','AgenC documentation')),section('Replay a report',para('Download the JSON after a run, then open Agent activity and choose Verify a work report. The checker rereads the original Git revision and compares the source and findings. Activity and operator-entered costs are stored on the current device.'),nav('/work','Verify a report')),section('Review a release',para('Check a list of files at one commit, or compare a document across two full Git SHAs. Download the results and search saved file reports in Agent activity.'),nav('/review','Open release review')),section('Share evidence',para('Choose Copy replay link or Download result card beneath a completed report. A reader can replay the public commit on another device. The QR code on the card opens the same replay when the URL fits.'),nav('/proof','Open shared evidence')),section('Verify a record',nav('/registry','Inspect mint metadata'),' · ',nav('/board','View creation receipts')));
   const Market=makeMarket(R,{page,section,para,ext});
-  return {Board,Registry,Bonds,Docs,Worker,Work,Market,Proof};
+  return {Board,Registry,Bonds,Docs,Worker,Work,Market,Proof,Review};
 }
