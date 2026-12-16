@@ -16,3 +16,5 @@ v1/
 # editor / harness scratch
 .claude/
 *.tmp
+
+node_modules/

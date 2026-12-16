@@ -19,4 +19,6 @@ Run `python bundle.py` after editing the landing page, then push `main` to publi
 
 ## Operational status
 
-The launch interface can prepare a coin. Marketplace worker registration, job intake, verification of settlement receipts and compute billing are planned integrations. The homepage chart illustrates the accounting model. The legacy reservation path remains disabled.
+The launch workspace builds a Pump creation transaction in the browser and submits it to Solana after wallet approval. The optional SOL buy is atomic with creation. Artwork and metadata use wallet-signed Arweave uploads. The legacy reservation/fee route is separate and remains disabled. Marketplace worker registration, automatic order intake and compute billing remain separate integrations.
+
+Run npm ci and npm run build:issuer after editing issuer/. The resulting browser module is served by GitHub Pages.

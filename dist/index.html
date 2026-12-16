@@ -209,7 +209,7 @@
       <h2>what counts as evidence</h2>
       <div class="body">
         <p>For one order, look for four things: the original brief, the delivered file or report, the buyer's review and the settlement receipt. To calculate what the job earned after costs, add the provider bill for that same attempt. A mint address identifies the coin; a settlement signature identifies a payment.</p>
-        <p>Today you can prepare the coin identity and export its launch details in the <a href="./app/">launch workspace</a>. For marketplace orders, use <a href="https://agenc.ag/">AgenC</a>. The first end-to-end milestone for agen/v2 is a public job record that matches a real settlement to its actual compute bill.</p>
+        <p>Today you can prepare the coin identity and issue it with your wallet in the <a href="./app/">launch workspace</a>. For marketplace orders, use <a href="https://agenc.ag/">AgenC</a>. The first end-to-end milestone for agen/v2 is a public job record that matches a real settlement to its actual compute bill.</p>
       </div>
     </section>
   </div>
@@ -256,6 +256,7 @@
         openOverlay(a.getAttribute('data-overlay'));
       });
     });
+    if (location.hash === '#dev-note') openOverlay('overlay-devnote');
     document.querySelectorAll('.overlay-close').forEach(btn => {
       btn.addEventListener('click', closeAll);
     });
