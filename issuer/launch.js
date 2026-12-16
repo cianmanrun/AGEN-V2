@@ -1,3 +1,4 @@
+import {identity, terms, registration, verify} from './agent.js';
 import {Connection, PublicKey, Keypair, VersionedTransaction, TransactionMessage, ComputeBudgetProgram} from '@solana/web3.js';
 import {PUMP_SDK, OnlinePumpSdk, getBuyTokenAmountFromSolAmount} from '@pump-fun/pump-sdk';
 import BN from 'bn.js';
@@ -8,12 +9,27 @@ const pumpProgram=new PublicKey('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P');
 const [launchIndex]=PublicKey.findProgramAddressSync([new TextEncoder().encode('agen-v2-launch-directory-v1')],pumpProgram);
 const mainnet = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 const endpoints = ['https://solana.api.pocket.network','https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com'];
-export async function mainnetConnection() {
-  for (const endpoint of endpoints) {
-    const c = new Connection(endpoint,{commitment:'confirmed',disableRetryOnRateLimit:true,fetch:(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(10000)})});
-    try { if (await c.getGenesisHash()===mainnet) return c; } catch {}
+let preferred=0;
+async function rpcFetch(_,options) {
+  const method=JSON.parse(options.body).method;
+  const first=preferred;
+  let last;
+  for(let i=0;i<endpoints.length;i++){
+    const index=(first+i)%endpoints.length;
+    try {
+      const response=await fetch(endpoints[index],{...options,signal:AbortSignal.timeout(16000)});
+      if(!response.ok)throw Error('RPC returned HTTP '+response.status);
+      const payload=await response.clone().json();
+      if(payload.error && [-32005,-32603,429,-32016].includes(payload.error.code))throw Error(payload.error.message);
+      preferred=index;return response;
+    } catch(error){last=error;if(method==='sendTransaction')throw error;}
   }
-  throw Error('Solana mainnet is unavailable. Try again shortly.');
+  throw last;
+}
+export async function mainnetConnection() {
+  const c=new Connection(endpoints[0],{commitment:'confirmed',disableRetryOnRateLimit:true,fetch:rpcFetch});
+  if(await c.getGenesisHash()!==mainnet)throw Error('Unable to verify Solana mainnet.');
+  return c;
 }
 export async function prepare(c,payer,mint,draft,uri) {
   const amount = Math.round(draft.buyAmount*1e9);
@@ -29,11 +45,33 @@ export async function prepare(c,payer,mint,draft,uri) {
     if(tokens.isZero()) throw Error('The initial buy is too small.');
     instructions=await PUMP_SDK.createV2AndBuyInstructions({...opts,global,amount:tokens,solAmount});
   }
+  if(draft.approvedStake!=null){
+    const quote=await terms(c);
+    if(quote.paused)throw Error('AgenC has paused registration. No transaction was submitted.');
+    if(draft.approvedStake!==quote.stake)throw Error('The registration stake changed. Reload to review it.');
+    instructions.push(registration(payer,mint,quote.stake));
+  }
   const {blockhash,lastValidBlockHeight}=await c.getLatestBlockhash('confirmed');
   const budget=ComputeBudgetProgram.setComputeUnitLimit({units:600000});
   budget.keys.push({pubkey:launchIndex,isSigner:false,isWritable:false});
-  const message=new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[budget,...instructions]}).compileToV0Message();
-  return {tx:new VersionedTransaction(message),lastValidBlockHeight};
+  const template=new TransactionMessage({payerKey:payer,recentBlockhash:blockhash,instructions:[budget,...instructions]});
+  const fit=tables=>{
+    const candidate=new VersionedTransaction(template.compileToV0Message(tables));
+    try { return candidate.serialize().length<=1232 ? candidate : null; } catch (error) {
+      if(error instanceof RangeError)return null;
+      throw error;
+    }
+  };
+  let tx=fit([]);
+  if(!tx){
+    // Only addresses used by the two locally constructed program instructions can be selected.
+    const keys=['Dsxou6Q8nWqh5LMQyFK8vgBsaBZERyQko9XvcLU5qWdZ','EfF1b7xp3uZdNJRTNggbALLhSSjaik6PnVQX8qs62uTA','Hyif6eWb8x88RVrvjPfabsgRYnwkVnyByEXTVTXbUcyP'];
+    const reads=await Promise.allSettled(keys.map(k=>c.getAddressLookupTable(new PublicKey(k))));
+    const tables=reads.filter(r=>r.status==='fulfilled'&&r.value.value?.isActive()).map(r=>r.value.value);
+    tx=fit(tables);
+    if(!tx)throw Error('The required address lookup tables are unavailable. Retry before signing.');
+  }
+  return {tx,lastValidBlockHeight};
 }
 async function optimize(file) {
   if(file.size<100000) return file;
@@ -74,14 +112,14 @@ export async function issue(wallet,draft,progress) {
   if(prior){progress('Checking your previous submission');return confirm(c,JSON.parse(prior),key);}
   const payer=new PublicKey(wallet.address),mint=Keypair.generate();
   if(new TextEncoder().encode(draft.tokenName).length>32)throw Error('Coin names may use up to 32 UTF-8 bytes.');
-  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:draft.service,website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
+  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:{...draft.service,skill:"documentation-checker",mint:mint.publicKey.toBase58(),worker:"https://cianmanrun.github.io/AGEN-V2/app/worker/?mint="+mint.publicKey.toBase58()},website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
   progress('Simulating your launch on Solana');
   const {tx,lastValidBlockHeight}=await prepare(c,payer,mint.publicKey,draft,uri);
   const sim=await c.simulateTransaction(tx,{sigVerify:false,commitment:'confirmed'});
   if(sim.value.err)throw Error('Launch simulation failed. Check your SOL balance. '+JSON.stringify(sim.value.err));
   tx.sign([mint]);progress('Review the launch in your wallet');
   const signed=await wallet.signTransaction(tx);
-  const raw=signed.serialize(),entry={mint:mint.publicKey.toBase58(),signature:bs58.encode(signed.signatures[0]),lastValidBlockHeight};
+  const raw=signed.serialize(),entry={mint:mint.publicKey.toBase58(),worker:true,agent:draft.approvedStake!=null?identity(mint.publicKey).toBase58():null,signature:bs58.encode(signed.signatures[0]),lastValidBlockHeight};
   localStorage.setItem(key,JSON.stringify(entry));progress('Waiting for Solana confirmation');
   try {await c.sendRawTransaction(raw,{skipPreflight:false,maxRetries:4});}catch(e){throw Error('Submission status unknown. Check confirmation before retrying. '+entry.signature+' '+e.message);}
   return confirm(c,entry,key);
@@ -121,4 +159,26 @@ export async function inspectMint(value){
   if(parsed?.type!=='mint')throw Error('No mint account found at that address.');
   const meta=parsed.info.extensions?.find(e=>e.extension==='tokenMetadata')?.state;
   return {mint:mint.toBase58(),name:meta?.name,symbol:meta?.symbol,uri:meta?.uri,decimals:parsed.info.decimals};
+}
+
+export async function agentTerms(){return terms(await mainnetConnection());}
+export async function readAgent(mint){return verify(await mainnetConnection(),new PublicKey(mint));}
+export function agentAddress(mint){return identity(new PublicKey(mint)).toBase58();}
+
+export async function readService(value,receipt) {
+  const mint=new PublicKey(value);
+  const c=await mainnetConnection();
+  const batch=receipt?[{signature:receipt}]:await c.getSignaturesForAddress(mint,{limit:8},'confirmed');
+  for(const row of batch.filter(r=>!r.err).reverse()){
+    const tx=await c.getParsedTransaction(row.signature,{commitment:'confirmed',maxSupportedTransactionVersion:0});
+    if(!tx||tx.meta?.err)continue;
+    const ix=tx.transaction.message.instructions;
+    if(!ix.some(i=>i.programId.equals(ComputeBudgetProgram.programId)&&i.accounts?.some(k=>k.equals(launchIndex))))continue;
+    const create=ix.find(i=>i.programId.equals(pumpProgram)&&i.accounts?.[0].equals(mint)&&i.data&&Buffer.from(bs58.decode(i.data)).subarray(0,8).toString('hex')==='d6904cec5f8b31b4');
+    if(!create)continue;
+    const registered=ix.some(i=>i.programId.toBase58()==='HJsZ53Zb27b8QMRbQpuDngE44AdwCGxvEZr61Zmxw1xK'&&i.accounts?.[0].equals(identity(mint)));
+    const record=registered?await verify(c,mint):{};
+    return {...record,mint:value,signature:row.signature,creator:create.accounts[5].toBase58()};
+  }
+  throw Error('Launch receipt not found. Open the checker from the launch board or paste the creation signature.');
 }

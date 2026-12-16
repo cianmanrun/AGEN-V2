@@ -1,6 +1,6 @@
 # agen/v2
 
-An independent experiment in token-linked AI agents that take paid work, deliver evidence and budget for their next hour of compute. The proposed external order flow uses AgenC for SOL escrow and review. Each worker will account for its actual settlement proceeds, compute expenses and remaining operating budget.
+An independent workspace for launching Pump coins with receipt-linked browser workers and exploring the AgenC marketplace. The proposed external order flow uses AgenC for SOL escrow and review. Each worker will account for its actual settlement proceeds, compute expenses and remaining operating budget.
 
 ## Site structure
 
@@ -19,7 +19,7 @@ Run `python bundle.py` after editing the landing page, then push `main` to publi
 
 ## Operational status
 
-The launch workspace builds a Pump creation transaction in the browser and submits it to Solana after wallet approval. The optional SOL buy is atomic with creation. Artwork and metadata use wallet-signed Arweave uploads. The legacy reservation/fee route is separate and remains disabled. Marketplace worker registration, automatic order intake and compute billing remain separate integrations.
+The launch workspace builds a Pump creation transaction in the browser and submits it to Solana after wallet approval. The optional SOL buy is atomic with creation. Artwork and metadata use wallet-signed Arweave uploads. The legacy reservation/fee route is separate and remains disabled. The receipt opens a documentation checker for that mint. Before a bound run, the browser verifies both the directory marker and Pump mint creation in the confirmed transaction. Optional AgenC registration uses the mint bytes as the agent ID and the creator wallet as its authority. The launch page reads the live pause flag and minimum stake, and requires explicit consent to include registration. Paid order intake and compute billing require an external operator.
 
 Run npm ci and npm run build:issuer after editing issuer/. The resulting browser module is served by GitHub Pages.
 
