@@ -12,6 +12,7 @@ import threading
 import time
 
 import requests
+import burn_trace
 
 MINT = "HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump"
 WALLET = "Cj2xZPNrcULHUMmBWjrRvBi3NXCcs8obUE2Sk9TQSnaL"
@@ -49,7 +50,7 @@ def u64(data, offset):
 def rpc(method, params):
     if not hasattr(local, "session"):
         local.session = requests.Session()
-    endpoints = [os.getenv("SOLANA_RPC") or "https://solana.api.pocket.network",
+    endpoints = [os.getenv("SOLANA_RPC") or "https://solana-rpc.publicnode.com",
                  "https://api.mainnet-beta.solana.com"]
     for attempt in range(4):
         try:
@@ -255,6 +256,7 @@ def main():
     ledger.update(supply=info["supply"], supplySlot=supply["context"]["slot"], updated=int(time.time()))
     for key in ("buys","burns"):
         ledger[key].sort(key=lambda r:(-r["slot"],r["signature"]))
+    burn_trace.update(ledger, state, args.cache, rpc, TOKEN)
     ledger_file.write_text(json.dumps(ledger,separators=(",",":")),encoding="utf-8")
     state_file.write_bytes(gzip.compress(json.dumps(state,separators=(",",":")).encode(),mtime=0))
     print(f"{ledger['checked']} receipts indexed, {ledger['pending']} pending, {len(ledger['burns'])} burns, {len(ledger['buys'])} purchases")

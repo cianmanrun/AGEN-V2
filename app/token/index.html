@@ -6,14 +6,14 @@
   <meta name="description" content="Track AGEN/V2 supply, market data, treasury buybacks, creator rewards and verified Solana burns.">
   <meta property="og:image" content="https://agenv2.fun/social-preview.png">
   <link rel="icon" href="../../agen-v2.png"><link rel="stylesheet" href="../../workspace.css">
-  <link rel="stylesheet" href="./token.css"><script src="../../scripts/workspace-shell.js"></script>
+  <link rel="stylesheet" href="./token.css?v=burn-trace1"><script src="../../scripts/workspace-shell.js"></script>
 </head>
 <body>
 <header class="project-mast"><nav aria-label="Project"><a href="../../#dev-note">dev/note</a><a href="https://github.com/cianmanrun/AGEN-V2">github</a><a href="https://x.com/agenv2runit">@agenv2runit</a><button type="button" id="live-ca" disabled>CA: TBA</button></nav><a class="mast-name" href="../../"><img src="../../agen-v2.png" alt="" width="37" height="37"><span>agen/v2</span></a></header>
 <main>
-  <header class="intro"><div><a href="../../">agen/v2</a> / Official token</div><h1>$AGEN/V2</h1><p>Supply, treasury purchases and burn receipts on Solana.</p><div class="links"><a id="mint" href="https://solscan.io/token/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump">Inspect mint</a><a href="https://pump.fun/coin/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump">Open on Pump</a><a href="#history">Burn history</a></div></header>
+  <header class="intro"><div><a href="../../">agen/v2</a> / Official token</div><h1>$AGEN/V2</h1><p>Supply, treasury purchases and burn receipts on Solana.</p><div class="links"><a id="mint" href="https://solscan.io/token/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump">Inspect mint</a><a href="https://pump.fun/coin/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump">Open on Pump</a><a href="#history">Burn history</a><a href="#burn-trace">Trace a treasury burn</a></div></header>
   <section><header><h2>Supply &amp; burns</h2><small id="supply-status">Reading finalized mint…</small></header>
-  <div class="metrics"><div><label>Current supply</label><strong id="supply">Loading…</strong><small>AGEN/V2 outstanding</small></div><div><label>Cumulative burn</label><strong id="burn-total">Loading…</strong><small id="percent">Share of original issuance</small></div><div><label>Original issuance</label><strong>1,000,000,000</strong><a href="https://solscan.io/tx/Q4Y23cAwXsiBCKFeKuYNFipyu5poLGwZKDAiSWQnSVX3Hm68eAGrgtbYSACoLRnx3V5aTyrhYE6aoep5Phy4USU">Mint authority revoked at creation</a></div></div></section>
+  <div class="metrics"><div><label>Current supply</label><strong id="supply">Loading…</strong><small>AGEN/V2 outstanding</small></div><div><label>Total burned across all wallets</label><strong id="burn-total">Loading…</strong><small id="percent">Share of original issuance</small></div><div><label>Original issuance</label><strong>1,000,000,000</strong><a href="https://solscan.io/tx/Q4Y23cAwXsiBCKFeKuYNFipyu5poLGwZKDAiSWQnSVX3Hm68eAGrgtbYSACoLRnx3V5aTyrhYE6aoep5Phy4USU">Mint authority revoked at creation</a></div></div><p id="burn-reconciliation" aria-live="polite"></p></section>
   <section><header><h2>Market</h2><small id="market-status">Reading market…</small></header><div class="metrics four"><div><label>Price · USD</label><strong id="price">Loading…</strong></div><div><label>Market cap</label><strong id="cap">Loading…</strong></div><div><label>24h volume</label><strong id="volume">Loading…</strong></div><div><label>Pool liquidity</label><strong id="liquidity">Loading…</strong></div></div><a id="pair" href="https://dexscreener.com/solana/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump">View market on DEX Screener</a></section>
   <section><header><h2>Creator rewards &amp; buybacks</h2><small id="coverage">Loading receipt coverage…</small></header>
   <div class="metrics"><div><label>Creator rewards accrued</label><strong id="rewards">Loading…</strong><small>Creator fees in verified Pump trades · SOL</small></div><div><label>Actual buyback expenditure</label><strong id="spend">Loading…</strong><small>Executed purchases by the treasury · SOL</small></div><div><label>Tokens repurchased</label><strong id="repurchased">Loading…</strong><small id="buy-count">Verified purchases after launch</small></div></div>
@@ -22,10 +22,14 @@
   <div class="switches" aria-label="Record type"><button id="burns" aria-pressed="true">Burns</button><button id="buys" aria-pressed="false">Treasury buybacks</button></div>
   <p id="history-note"></p><div class="table-wrap"><table><thead><tr><th>Finalized · UTC</th><th>AGEN/V2</th><th id="detail-col">Authority</th><th>Receipt</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="pager"><button id="previous" disabled>Previous</button><span id="page"></span><button id="next" disabled>Next</button></div></section>
+  <section id="burn-trace"><header><h2>Trace a treasury burn</h2><small id="trace-count">Reading linked receipts…</small></header>
+  <p>Follow the SOL purchase, the token account that received the tokens and the burn that emptied it.</p>
+  <label for="trace-choice">Choose a burn</label> <select id="trace-choice" disabled></select>
+  <div id="trace-body" class="trace-steps"></div><div class="links"><a href="#burn-trace" id="share-trace" hidden>Permalink to this trace</a><button id="export-trace" hidden>Download evidence</button></div></section>
   <details><summary>Sources &amp; accounting</summary>
   <p>Supply comes from the finalized Token-2022 mint. Original issuance minus current supply gives cumulative burns. Each receipt in the burn history contains a Burn or BurnChecked instruction for this mint, including instructions called by other programs.</p>
   <p>Creator rewards sum the creator fee in this mint’s SOL-denominated Pump and PumpSwap trade events. This measures accrual across verified receipts. A creator may claim funds separately. Treasury buys count purchases signed by the listed wallet after the creation transaction. Spend includes swap fees paid within the trade. Network fees, tips and account rent are excluded. Accrual and expenditure have independent funding histories.</p>
   <p>Market figures use the most liquid tracked pair with AGEN/V2 as the base token. The open page listens for finalized changes. A scheduled archive revisits missed receipts and keeps history available between visits.</p>
   <a href="https://github.com/cianmanrun/AGEN-V2/tree/token-ledger">Download archive</a> · <a href="https://github.com/cianmanrun/AGEN-V2/blob/main/scripts/token_ledger.py">Inspect indexer</a></details>
-</main><script src="../../scripts/live-ca.js"></script><script type="module" src="./token.js"></script>
+</main><script src="../../scripts/live-ca.js"></script><script type="module" src="./token.js?v=burn-trace1"></script>
 </body></html>
