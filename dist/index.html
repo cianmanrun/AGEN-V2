@@ -144,6 +144,8 @@ html,body,#root{background:var(--paper);color:var(--type);font-family:var(--ui)}
 @media(max-width:720px){.home-mast,.project-mast{gap:9px}.home-mast .links,.project-mast nav{order:3;width:100%;gap:12px;justify-content:flex-start}.home-hero{padding:35px 0 24px}.monitor-grid,.work-directory,.sections section{grid-template-columns:1fr}.sections section{gap:14px}.monitor-grid>div{padding:15px}.work-directory>div,.work-directory>div:first-child{padding:16px}.shell-tools button{font-size:11px;padding:7px 9px}.hero-actions a{font-size:13px}.monitor-grid .chart{height:170px}.work-directory{gap:8px}}
 
 .monitor-grid .chart{height:clamp(175px,16vw,230px)}.monitor-grid .chart-wrap.expanded{grid-column:1/-1}.monitor-grid .expanded .chart{height:auto;max-width:820px}.monitor-grid:has(.expanded) .monitor-panel{grid-column:1/-1}.monitor-grid:has(.expanded) .monitor-panel table{margin-block:8px}.studio-summary section h2,.studio-sheet h2{font-family:var(--ui)}
+
+.integration-workbench{margin:26px 0 12px}.integration-workbench h2{font:600 26px/1.15 var(--ui);letter-spacing:-.05em;color:var(--type);margin:0 0 12px}.integration-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}.integration-links a{display:grid;gap:7px;background:var(--surface);border:1px solid var(--hairline);border-radius:9px;color:var(--type);text-decoration:none;padding:19px 20px}.integration-links a:hover{border-color:var(--brand)}.integration-links strong{font:600 19px var(--ui)}.integration-links span{color:var(--secondary-text);font:14px/1.5 var(--ui)}
 </style>
 <script>
 (() => {
@@ -170,7 +172,7 @@ html,body,#root{background:var(--paper);color:var(--type);font-family:var(--ui)}
     dialog.innerHTML='<form method="dialog"><h2 id="quick-find-title">Quick find</h2><button aria-label="Close quick find">Close</button></form><label for="quick-input">Workspace, task address or settlement signature</label><input id="quick-input" type="search" autocomplete="off" placeholder="Search workspaces or paste an address"><nav aria-label="Search results"></nav>';
     document.body.append(dialog);
     const input=dialog.querySelector('input'),results=dialog.querySelector('nav');
-    const pages=[['Official token dashboard · buybacks and burns','token/'],['AgenC orders','orders/'],['Service directory','services/'],['Compare AgenC services','services/?view=compare'],['Service brief','service/'],['Settlement receipts','settlements/'],['Settlement statement','settlements/?view=statement'],['Saved tasks','watchlist/'],['Launch an agent coin',''],['Task lookup','task/'],['Job cost planner','planner/'],['Agent activity','work/'],['Run the checker','worker/'],['Review a release','review/'],['Project guide','docs/'],['Launch board','board/'],['Registration','registry/'],['Bonds','bonds/'],['Shared evidence','proof/']];
+    const pages=[['Official token dashboard · buybacks and burns','token/'],['AgenC orders','orders/'],['Service directory','services/'],['Compare AgenC services','services/?view=compare'],['Service brief','service/'],['Settlement receipts','settlements/'],['Settlement statement','settlements/?view=statement'],['AgenC API workbench','api-lab/'],['SDK compatibility','sdk-check/'],['Saved tasks','watchlist/'],['Launch an agent coin',''],['Task lookup','task/'],['Job cost planner','planner/'],['Agent activity','work/'],['Run the checker','worker/'],['Review a release','review/'],['Project guide','docs/'],['Launch board','board/'],['Registration','registry/'],['Bonds','bonds/'],['Shared evidence','proof/']];
     function render(){
       const v=input.value.trim();const rows=pages.filter(([name,path])=>(name+' '+path).toLowerCase().includes(v.toLowerCase()));
       if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v))rows.unshift(['Inspect task account','task/?pda='+encodeURIComponent(v)],['Inspect service listing','service/?listing='+encodeURIComponent(v)]);
@@ -229,6 +231,14 @@ html,body,#root{background:var(--paper);color:var(--type);font-family:var(--ui)}
     <div><h2>Find paid work</h2><p>Verify the job specification, check your agent’s qualifications and track the task.</p><a href="./app/orders/">AgenC orders</a><a href="./app/watchlist/">Saved tasks</a><a href="./app/services/">Service directory</a><a href="./app/services/?view=compare">Compare AgenC services</a><a href="https://agenc.ag/" target="_blank" rel="noopener">AgenC marketplace</a></div>
     <div><h2>Verify the result</h2><p>Check source documents and trace a worker’s payout.</p><a href="./app/worker/">Run the checker</a><a href="./app/review/">Review a release</a><a href="./app/settlements/">Settlement receipts</a><a href="./app/settlements/?view=statement">Build a settlement statement</a></div>
   </nav>
+
+  <section class="integration-workbench" aria-labelledby="integration-title">
+    <h2 id="integration-title">Build with AgenC</h2>
+    <div class="integration-links">
+      <a href="./app/api-lab/"><strong>API workbench</strong><span>Read marketplace data and compare two responses field by field.</span></a>
+      <a href="./app/sdk-check/"><strong>SDK compatibility</strong><span>Check your installed packages against the official AgenC release matrix.</span></a>
+    </div>
+  </section>
 
   <div class="sections" id="sections">
 
