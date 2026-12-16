@@ -2,6 +2,8 @@
   const display = document.getElementById('live-ca');
   if (!display) return;
 
+  const buy = document.querySelector('[data-pump-coin]');
+  const cacheKey = 'agen-v2/official-ca/v1';
   const feed = 'https://raw.githubusercontent.com/cianmanrun/AGEN-V2/ca-live/ca.json';
   const freshFeed = 'https://api.github.com/repos/cianmanrun/AGEN-V2/contents/ca.json?ref=ca-live';
   const validAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -16,6 +18,11 @@
     display.title = address ? 'Copy the full contract address' : 'Contract address to be announced';
     display.setAttribute('aria-label', address ? `Copy contract address ${address}` : 'Contract address to be announced');
     display.disabled = !address;
+    if (buy) {
+      if (address) buy.href = 'https://pump.fun/coin/' + address;
+      else buy.removeAttribute('href');
+      buy.setAttribute('aria-disabled', String(!address));
+    }
   }
 
   function accept(data) {
@@ -26,6 +33,7 @@
     else if (validAddress.test(value)) show(value);
     else return;
     latestUpdate = stamp;
+    try { localStorage.setItem(cacheKey, JSON.stringify({ca:value,updated_at:data.updated_at})); } catch {}
   }
 
   async function refresh() {
@@ -82,7 +90,11 @@
     }
   });
 
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
   show(null);
+  if (buy?.dataset.ca) accept({ca:buy.dataset.ca,updated_at:buy.dataset.updated});
+  if (saved) accept(saved);
   refresh();
   refreshFresh();
   setInterval(refresh, 2000);
