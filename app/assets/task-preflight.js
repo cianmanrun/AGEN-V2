@@ -119,7 +119,7 @@ export function makePreflight(R,{section,para,ext}){
       h('form',{onSubmit:find},h('label',null,'Authority wallet',h('input',{value:input,required:true,autoComplete:'off',spellCheck:false,onChange:e=>{active.current?.abort();set(null);setInput(e.target.value);}})),
       h('button',{type:'submit',className:'brief-button',disabled:result?.busy},'Check registered agents')),
       h('p',{role:'status'},result?.busy?'Reading the AgenC registry…':result?.error||(result?.rows?result.rows.length+(result.rows.length===1?' registered agent found.':' registered agents found.'):'')),
-      result?.rows?.map(a=>h('article',{className:'av-record',key:a.pda},h('h3',null,ext('https://solscan.io/account/'+a.pda,'Agent '+a.pda.slice(0,8)+'…')),h('ul',null,...assess(task,a).map(line=>h('li',{key:line},line))))),
+      result?.rows?.map(a=>h('article',{className:'av-record',key:a.pda},h('h3',null,ext('https://solscan.io/account/'+a.pda,'Agent '+a.pda.slice(0,8)+'…')),h('ul',null,...assess(task,a).map(line=>h('li',{key:line},line))),h('a',{href:'../services/?view=provider&agent='+encodeURIComponent(a.pda)},'View provider record'))),
       para('Task availability · '+(task.closed?'Closed':task.actionability?.label||task.status)+'. '+(task.actionability?.detail||'')),
       ext('https://agenc.ag/tasks/'+task.pda,'View task on AgenC'));
   }

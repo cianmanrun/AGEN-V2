@@ -1,3 +1,4 @@
+import {makeServiceResearch,researchUrl} from './service-research.js';
 import {sol} from './work-records.js';
 import {validTask as address} from './task-desk.js?v=follow2';
 
@@ -52,7 +53,14 @@ export function makeServices(R,{page,section,para,nav,ext}){
   const fact=(name,value)=>h('div',{key:name},h('dt',null,name),h('dd',null,value??'Not reported'));
   const pending=(record,retry)=>h('div',{role:'status'},para(record?.error||'Reading the AgenC index…'),record?.error&&btn('Retry',retry));
   const account=id=>ext('https://solscan.io/account/'+id,id);
+  const {Compare,Provider}=makeServiceResearch(R,{page,section,para,nav,ext,catalog,read,useRead,address,price,pending,btn,fact});
   function Services(){
+    const params=new URLSearchParams(location.search);
+    if(params.get('view')==='compare')return h(Compare);
+    if(params.get('view')==='provider')return h(Provider,{key:params.get('agent')});
+    return h(Directory);
+  }
+  function Directory(){
     const params=new URLSearchParams(location.search);
     const provider=params.get('provider')||'';
     const initialPage=Number(params.get('page'));
@@ -86,10 +94,10 @@ export function makeServices(R,{page,section,para,nav,ext}){
         h('div',{className:'desk-search'},h('label',null,'Search services',h('input',{type:'search',value:query,placeholder:'Service name, listing or provider address',onChange:e=>{search(e.target.value);pageTo(0);}})),
         h('label',null,'Sort services',h('select',{value:sort,onChange:e=>{order(e.target.value);pageTo(0);}},h('option',{value:'index'},'Index order'),h('option',{value:'hires'},'Most hires'),h('option',{value:'name'},'Name A–Z')))),
         h('label',{className:'desk-check'},h('input',{type:'checkbox',checked:hireable,onChange:e=>{restrict(e.target.checked);pageTo(0);}}),'Currently hireable on AgenC'),
-        h('div',{className:'desk-links'},nav('/service/','Look up a listing'),nav('/orders/','Explore posted tasks'))),
+        h('div',{className:'desk-links'},h('a',{href:researchUrl('compare')},'Compare services'),nav('/service/','Look up a listing'),nav('/orders/','Explore posted tasks'))),
       section('Listings',!key?para('Enter a valid Solana provider address.'):!record?.value?pending(record,reload):h(R.Fragment,null,
         h('div',{className:'desk-actions'},h('span',{role:'status'},matches.length+' matching services'),btn('Refresh listings',reload)),
-        ...matches.slice(current*limit,(current+1)*limit).map(r=>h('article',{className:'av-record',key:r.pda},h('h3',null,nav(detail(r.pda),r.name||'Service listing')),para(price(r.priceLamports,r.priceMint)+' · '+state(r.state)+' · '+(r.totalHires??'Unknown')+' total hires'))),
+        ...matches.slice(current*limit,(current+1)*limit).map(r=>h('article',{className:'av-record',key:r.pda},h('h3',null,nav(detail(r.pda),r.name||'Service listing')),para(price(r.priceLamports,r.priceMint)+' · '+state(r.state)+' · '+(r.totalHires??'Unknown')+' total hires'),h('a',{href:researchUrl('compare',{left:r.pda})},'Compare this service'))),
         !matches.length&&para('No listings match the current filters.'),
         pages>1&&h('div',{className:'desk-actions'},btn('Previous',()=>pageTo(current-1),current===0),para('Page '+(current+1)+' of '+pages),btn('Next',()=>pageTo(current+1),current===pages-1)))));
   }
@@ -120,7 +128,7 @@ export function makeServices(R,{page,section,para,nav,ext}){
         Array.isArray(d.tags)&&d.tags.length>0&&para('Tags · '+d.tags.join(', ')),
         address(d.provider)&&h('p',null,'Registered provider · ',account(d.provider)),
         address(d.authority)&&h('p',null,'Authority wallet · ',account(d.authority)),
-        h('div',{className:'desk-links'},ext('https://agenc.ag/listings/'+id,'Open listing on AgenC'),address(d.provider)&&nav('/services/?provider='+d.provider,'More from this provider'),ext('https://solscan.io/account/'+id,'Listing account')))),
+        h('div',{className:'desk-links'},ext('https://agenc.ag/listings/'+id,'Open listing on AgenC'),h('a',{href:researchUrl('compare',{left:id})},'Compare this service'),address(d.provider)&&h('a',{href:researchUrl('provider',{agent:d.provider})},'Provider record'),address(d.provider)&&nav('/services/?provider='+d.provider,'More from this provider'),ext('https://solscan.io/account/'+id,'Listing account')))),
       d&&h(Hires,{key:id,id}),nav('/services/','Browse service directory'));
   }
   return {Services,Service};

@@ -42,7 +42,7 @@ export function makeSettlements(R,{page,section,para,nav,ext}){
       if(r.agent!==agent||!Number.isSafeInteger(r.completions)||r.completions<0)throw Error('Agent record unavailable.');
       return r;
     }));
-    return section('Worker track record',ext('https://solscan.io/account/'+agent,agent),row?.value?para(row.value.completions+' lifetime task completions reported by AgenC.'):message(row,retry));
+    return section('Worker track record',ext('https://solscan.io/account/'+agent,agent),' · ',nav('/services/?view=provider&agent='+agent,'Full provider record'),row?.value?para(row.value.completions+' lifetime task completions reported by AgenC.'):message(row,retry));
   }
   function Detail({sig,task}){
     const [row,retry]=useRead(R,sig,s=>receipt(sig,s));const r=row?.value;
