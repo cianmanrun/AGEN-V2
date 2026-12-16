@@ -94,6 +94,7 @@ async function confirm(c,entry,key) {
     const result=(await c.getSignatureStatuses([entry.signature],{searchTransactionHistory:true})).value[0];
     if(result?.err){localStorage.removeItem(key);throw Error('Transaction failed on chain. '+entry.signature);}
     if(['confirmed','finalized'].includes(result?.confirmationStatus)){
+      try{localStorage.setItem('agen-v2/confirmed/'+entry.signature,JSON.stringify({...entry,time:new Date().toISOString()}));}catch{}
       localStorage.removeItem(key);return entry;
     }
     if(!result && await c.getBlockHeight('finalized')>entry.lastValidBlockHeight){
@@ -112,14 +113,27 @@ export async function issue(wallet,draft,progress) {
   if(prior){progress('Checking your previous submission');return confirm(c,JSON.parse(prior),key);}
   const payer=new PublicKey(wallet.address),mint=Keypair.generate();
   if(new TextEncoder().encode(draft.tokenName).length>32)throw Error('Coin names may use up to 32 UTF-8 bytes.');
+  if(!draft.tokenName.trim()||!/^[A-Z0-9]{1,10}$/.test(draft.tokenSymbol))throw Error('Enter a coin name and a ticker of up to 10 letters or digits.');
+  const lamports=Math.round(draft.buyAmount*1e9);
+  if(!Number.isSafeInteger(lamports)||lamports<0||(draft.buyAmount>0&&!lamports))throw Error('Enter an initial buy of zero or at least one lamport.');
+  if(draft.approvedStake!=null){
+    const current=await terms(c);
+    if(current.paused||current.stake!==draft.approvedStake)throw Error('Registration terms have changed. Refresh the stake quote before signing.');
+  }
   const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:{...draft.service,skill:"documentation-checker",mint:mint.publicKey.toBase58(),worker:workerUrl(mint.publicKey)},website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
   progress('Simulating your launch on Solana');
   const {tx,lastValidBlockHeight}=await prepare(c,payer,mint.publicKey,draft,uri);
   const sim=await c.simulateTransaction(tx,{sigVerify:false,commitment:'confirmed'});
-  if(sim.value.err)throw Error('Launch simulation failed. Check your SOL balance. '+JSON.stringify(sim.value.err));
+  if(sim.value.err){
+    const logs=(sim.value.logs||[]).join(' ');
+    const reason=/ProtocolPaused/.test(logs)?'AgenC registration is paused. Review the registration option.':
+      /insufficient (lamports|funds)/i.test(logs)?'Your wallet has insufficient funds for this launch.':
+      'The programs rejected the launch simulation: '+JSON.stringify(sim.value.err);
+    throw Error(reason+' No transaction was submitted.');
+  }
   tx.sign([mint]);progress('Review the launch in your wallet');
   const signed=await wallet.signTransaction(tx);
-  const raw=signed.serialize(),entry={mint:mint.publicKey.toBase58(),worker:true,agent:draft.approvedStake!=null?identity(mint.publicKey).toBase58():null,signature:bs58.encode(signed.signatures[0]),lastValidBlockHeight};
+  const raw=signed.serialize(),entry={name:draft.tokenName,mint:mint.publicKey.toBase58(),worker:true,agent:draft.approvedStake!=null?identity(mint.publicKey).toBase58():null,signature:bs58.encode(signed.signatures[0]),lastValidBlockHeight};
   localStorage.setItem(key,JSON.stringify(entry));progress('Waiting for Solana confirmation');
   try {await c.sendRawTransaction(raw,{skipPreflight:false,maxRetries:4});}catch(e){throw Error('Submission status unknown. Check confirmation before retrying. '+entry.signature+' '+e.message);}
   return confirm(c,entry,key);
@@ -178,7 +192,7 @@ export async function readService(value,receipt) {
     if(!create)continue;
     const registered=ix.some(i=>i.programId.toBase58()==='HJsZ53Zb27b8QMRbQpuDngE44AdwCGxvEZr61Zmxw1xK'&&i.accounts?.[0].equals(identity(mint)));
     const record=registered?await verify(c,mint):{};
-    return {...record,mint:value,signature:row.signature,creator:create.accounts[5].toBase58()};
+    return {...record,mint:value,fee:String(tx.meta.fee),signature:row.signature,creator:create.accounts[5].toBase58()};
   }
   throw Error('Launch receipt not found. Open the checker from the launch board or paste the creation signature.');
 }

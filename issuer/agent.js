@@ -35,5 +35,5 @@ export async function verify(c,mint) {
   const record=getAgentRegistrationDecoder().decode(account.data);
   const previousUrl='https://cianmanrun.github.io/AGEN-V2/app/worker/?mint='+mint.toBase58();
   if(![workerUrl(mint),previousUrl].includes(record.endpoint)||!Buffer.from(record.agentId).equals(mint.toBuffer()))throw Error('Agent identity mismatch.');
-  return {agent:pda.toBase58(),authority:record.authority,stake:record.stake.toString(),endpoint:record.endpoint};
+  return {agent:pda.toBase58(),authority:record.authority,stake:record.stake.toString(),earned:record.totalEarned.toString(),completed:record.tasksCompleted.toString(),active:record.activeTasks,lastActive:Number(record.lastActive),endpoint:record.endpoint};
 }
