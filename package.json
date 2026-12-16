@@ -1,7 +1,8 @@
 {
     "name": "agen-v2-launch",
     "scripts": {
-        "build:issuer": "node scripts/build-issuer.mjs"
+        "build:issuer": "node scripts/build-issuer.mjs",
+        "build:card": "esbuild src/report-card.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=eof --outfile=app/assets/report-card.bundle.js"
     },
     "devDependencies": {
         "esbuild": "0.25.12"
@@ -14,7 +15,8 @@
         "@tetsuo-ai/marketplace-sdk": "0.14.0",
         "bn.js": "5.2.2",
         "bs58": "6.0.0",
-        "buffer": "6.0.3"
+        "buffer": "6.0.3",
+        "qrcode-generator": "2.0.4"
     },
     "private": true
 }
