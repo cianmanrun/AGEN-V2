@@ -85,7 +85,11 @@ export function makePages(R,Link,Layout) {
       try{const res=await fetch('https://api.agenc.ag/api/tasks',{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error();
         const data=await res.json();if(!Array.isArray(data.items))throw Error();
         set(data.items.slice(0,12));status(data.items.length?'':'No recent tasks returned.');}
-      catch{status('The AgenC feed is unavailable. Retry to update these records.');}finally{wait(false);}}
+      catch{
+        try{const res=await fetch(new URL('./orders-snapshot.json',import.meta.url));if(!res.ok)throw Error();
+        const saved=await res.json();set(saved.items);status('Live feed unavailable. Showing the AgenC snapshot from '+new Date(saved.at).toLocaleString()+'.');}
+        catch{status('The AgenC feed is unavailable. Retry to update these records.');}
+      }finally{wait(false);}}
     R.useEffect(()=>{read()},[]);
     return page('AgenC orders','Recent public tasks across the AgenC marketplace. Reward amounts are posted budgets; task status shows whether a job is still available.',
       section('Marketplace activity',para(msg),...items.map(t=>h('article',{className:'av-record',key:t.pda},
