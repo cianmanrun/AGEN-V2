@@ -68,7 +68,7 @@ export function makeMarket(R,{page,section,para,ext,nav}) {
         h('label',null,'Order status',h('select',{name:'status',defaultValue:status},...['',...states].map(v=>h('option',{value:v,key:v},v?v.replace('_',' '):'All statuses'))))),
         h('label',{className:'desk-check'},h('input',{type:'checkbox',name:'actionable',value:'1',defaultChecked:actionable}),'Publicly claimable only'),
         h('div',{className:'desk-actions'},h('button',{className:'brief-button'},'Apply filters'),h('a',{href:location.pathname},'Clear filters'))),
-      h('div',{className:'desk-links'},nav('/watchlist/','Saved tasks'),nav('/task/','Look up a task'),nav('/settlements/','Explore AgenC settlements')),
+      h('div',{className:'desk-links'},nav('/watchlist/','Saved tasks'),nav('/task/','Look up a task'),nav('/services/','Browse services'),nav('/settlements/','Explore AgenC settlements')),
       h('p',{role:'status'},message),h('button',{className:'brief-button',disabled:busy,onClick:()=>refresh(n=>n+1)},'Refresh orders')),
       section('Marketplace activity',current&&para('Page '+number+' of '+Math.max(1,Math.ceil(current.total/current.pageSize))+' · '+current.total+' orders'+(current.snapshot?' in this snapshot':'')),
       current&&!matches.length&&para('No matching orders on this page.'),
