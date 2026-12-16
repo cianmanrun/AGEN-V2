@@ -1,3 +1,4 @@
+import {makePreflight} from './task-preflight.js';
 import {reward,readTask,snapshot} from './task-terms.js';
 export {reward} from './task-terms.js';
 import {makeShortlistReview} from './shortlist-review.js';
@@ -31,6 +32,7 @@ function useSaved(R){
 }
 export function makeTaskPages(R,{page,section,para,nav,ext}){
   const h=R.createElement;
+  const {Spec,AgentCheck}=makePreflight(R,{section,para,ext});
   const ShortlistReview=makeShortlistReview(R);
   const button=(label,onClick)=>h('button',{type:'button',className:'desk-button',onClick},label);
   const formatTime=t=>Number(t)>0?new Date(Number(t)*1000).toLocaleString():'No deadline listed';
@@ -61,6 +63,8 @@ export function makeTaskPages(R,{page,section,para,nav,ext}){
         button(saved?'Update saved snapshot':'Save task',()=>change(id,saved?prev=>snapshot(t,prev):snapshot(t,null))),Number(t.deadlineUnix)>0&&button('Export deadline to calendar',()=>exportDeadline(t)),button('Refresh task',()=>retry(v=>v+1)),button('Download task JSON',()=>downloadJSON('agenc-task-'+id+'.json',t)))):h('div',{role:'status'},para(read?.error||'Reading the AgenC task…'),read?.error&&button('Retry task',()=>retry(v=>v+1))),
         saved&&para('Saved snapshot · '+saved.status+' · '+new Date(saved.checkedAt).toLocaleString()),error&&para(error),
         h('div',{className:'desk-links'},ext('https://agenc.ag/tasks/'+id,'Open on AgenC'),nav('/settlements/?task='+id,'Find settlement'),ext('https://solscan.io/account/'+id,'Inspect account'))),
+      t&&h(Spec,{key:JSON.stringify([id,t.jobSpecUri,t.jobSpecHash]),task:t}),
+      t&&h(AgentCheck,{key:id,task:t}),
       h('div',{className:'desk-links'},nav('/orders/','Browse orders'),nav('/watchlist/','Saved tasks')));
   }
   function Note({row,change}){

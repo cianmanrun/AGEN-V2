@@ -1,6 +1,7 @@
 {
     "name": "agen-v2-launch",
     "scripts": {
+        "build:jobspec": "esbuild node_modules/@tetsuo-ai/marketplace-sdk/src/values/job-spec.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=app/assets/jobspec-hash.bundle.js",
         "build:issuer": "node scripts/build-issuer.mjs",
         "build:card": "esbuild src/report-card.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=eof --outfile=app/assets/report-card.bundle.js"
     },

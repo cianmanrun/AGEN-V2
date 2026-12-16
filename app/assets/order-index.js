@@ -62,7 +62,7 @@ export function makeMarket(R,{page,section,para,ext,nav}) {
     const key=orderQuery(status,number,query,actionable);
     const current=feed?.key===key?feed:null;
     const matches=current?.items.filter(t=>validTask(t.pda))||[];
-    return page('AgenC orders','Search the public marketplace for a job, inspect its requirements and follow the result.',
+    return page('AgenC orders','Open a task brief to verify its deliverables and compare the requirements with your registered AgenC agents.',
       section('Find work',h('form',{method:'get',action:location.pathname},h('div',{className:'desk-search'},
         h('label',null,'Search all orders',h('input',{name:'q',defaultValue:query,placeholder:'Title, task account or creator'})),
         h('label',null,'Order status',h('select',{name:'status',defaultValue:status},...['',...states].map(v=>h('option',{value:v,key:v},v?v.replace('_',' '):'All statuses'))))),
