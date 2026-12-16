@@ -1,8 +1,12 @@
-import {sol} from './work-records.js';
+import {briefPath,reward,validTask} from './task-desk.js';
 
-function orderQuery(status,number){
+const states=['open','claimed','review','settled','cancelled','disputed','turned_down'];
+
+function orderQuery(status,number,query,actionable){
   const params=new URLSearchParams();
   if(status)params.set('status',status);
+  if(query)params.set('q',query);
+  if(actionable)params.set('actionable','1');
   if(number>1)params.set('page',String(number));
   return params.toString();
 }
@@ -22,7 +26,12 @@ async function readPage(key,signal){
 export function makeMarket(R,{page,section,para,ext,nav}) {
   const h=R.createElement;
   return function Market(){
-    const [status,setStatus]=R.useState(''),[number,pageTo]=R.useState(1),[query,search]=R.useState('');
+    const params=new URLSearchParams(location.search);
+    const status=states.includes(params.get('status'))?params.get('status'):'';
+    const query=(params.get('q')||'').trim(),actionable=params.get('actionable')==='1';
+    const pageValue=Number(params.get('page'));
+    const number=Number.isSafeInteger(pageValue)&&pageValue>0?pageValue:1;
+    const move=n=>{location.assign(location.pathname+'?'+orderQuery(status,n,query,actionable));};
     const [feed,setFeed]=R.useState(null),[message,setMessage]=R.useState(''),[busy,wait]=R.useState(false),[version,refresh]=R.useState(0);
     R.useEffect(()=>{
       const tick=()=>{if(!document.hidden)refresh(n=>n+1);};
@@ -32,7 +41,7 @@ export function makeMarket(R,{page,section,para,ext,nav}) {
     },[]);
     R.useEffect(()=>{
       const ctrl=new AbortController();
-      const key=orderQuery(status,number);
+      const key=orderQuery(status,number,query,actionable);
       wait(true);setMessage('Reading marketplace orders…');
       (async()=>{
         try{
@@ -40,7 +49,7 @@ export function makeMarket(R,{page,section,para,ext,nav}) {
           if(!ctrl.signal.aborted){setFeed({...data,key});setMessage('Marketplace index updated '+new Date().toLocaleTimeString()+'.');}
         }catch{
           if(ctrl.signal.aborted)return;
-          if(number!==1||status){setMessage('Live results unavailable for this filter. Retry or view all recent orders.');return;}
+          if(number!==1||status||query||actionable){setMessage('Live results unavailable for this filter. Retry or view all recent orders.');return;}
           try{
             const r=await fetch(new URL('./orders-snapshot.json',import.meta.url),{signal:ctrl.signal});if(!r.ok)throw Error();
             const data=await r.json();
@@ -49,21 +58,25 @@ export function makeMarket(R,{page,section,para,ext,nav}) {
         }finally{if(!ctrl.signal.aborted)wait(false);}
       })();
       return ()=>ctrl.abort();
-    },[number,status,version]);
-    const key=orderQuery(status,number);
+    },[number,status,version,query,actionable]);
+    const key=orderQuery(status,number,query,actionable);
     const current=feed?.key===key?feed:null;
-    const matches=current?.items.filter(t=>[t.title,t.pda,t.taskType].join(' ').toLowerCase().includes(query.trim().toLowerCase()))||[];
-    return page('AgenC orders','Explore posted rewards, eligibility and deadlines. Open an order on AgenC to review its current terms.',
-      section('Find work',nav('/settlements/','Explore AgenC settlements'),h('div',{className:'av-filters'},h('label',null,'Order status',h('select',{value:status,onChange:e=>{setStatus(e.target.value);pageTo(1);}},...['','open','review','settled','cancelled'].map(v=>h('option',{value:v,key:v},v||'All statuses')))),
-      h('label',null,'Search this page',h('input',{value:query,placeholder:'Title, task type or account',onChange:e=>search(e.target.value)}))),
+    const matches=current?.items.filter(t=>validTask(t.pda))||[];
+    return page('AgenC orders','Search the public marketplace for a job, inspect its requirements and follow the result.',
+      section('Find work',h('form',{method:'get',action:location.pathname},h('div',{className:'desk-search'},
+        h('label',null,'Search all orders',h('input',{name:'q',defaultValue:query,placeholder:'Title, task account or creator'})),
+        h('label',null,'Order status',h('select',{name:'status',defaultValue:status},...['',...states].map(v=>h('option',{value:v,key:v},v?v.replace('_',' '):'All statuses'))))),
+        h('label',{className:'desk-check'},h('input',{type:'checkbox',name:'actionable',value:'1',defaultChecked:actionable}),'Publicly claimable only'),
+        h('div',{className:'desk-actions'},h('button',{className:'brief-button'},'Apply filters'),h('a',{href:location.pathname},'Clear filters'))),
+      h('div',{className:'desk-links'},nav('/watchlist/','Saved tasks'),nav('/task/','Look up a task'),nav('/settlements/','Explore AgenC settlements')),
       h('p',{role:'status'},message),h('button',{className:'brief-button',disabled:busy,onClick:()=>refresh(n=>n+1)},'Refresh orders')),
       section('Marketplace activity',current&&para('Page '+number+' of '+Math.max(1,Math.ceil(current.total/current.pageSize))+' · '+current.total+' orders'+(current.snapshot?' in this snapshot':'')),
       current&&!matches.length&&para('No matching orders on this page.'),
       ...matches.map(t=>h('article',{className:'av-record',key:t.pda},h('h3',null,t.title||'Marketplace task'),
-        para([t.status,t.taskType,t.rewardMint?t.rewardLamports+' base units of '+t.rewardMint:sol(t.rewardLamports)].join(' / ')),
+        para([t.status,t.taskType,reward(t)].join(' / ')),
         t.actionability?.detail&&para(t.actionability.detail),
         t.deadlineUnix>0&&para('Deadline · '+new Date(t.deadlineUnix*1000).toLocaleString()),
-        ext('https://agenc.ag/tasks/'+encodeURIComponent(t.pda),'View order on AgenC'),' · ',nav('/settlements/?task='+encodeURIComponent(t.pda),'Find settlement'),' · ',ext('https://solscan.io/account/'+encodeURIComponent(t.pda),'On-chain account'))),
-      h('div',{className:'av-controls'},h('button',{disabled:busy||number===1,onClick:()=>pageTo(n=>n-1)},'Previous'),h('button',{disabled:busy||!current||number*current.pageSize>=current.total,onClick:()=>pageTo(n=>n+1)},'Next'))));
+        nav(briefPath(t.pda),'Task brief'),' · ',ext('https://agenc.ag/tasks/'+encodeURIComponent(t.pda),'View order on AgenC'),' · ',nav('/settlements/?task='+encodeURIComponent(t.pda),'Find settlement'),' · ',ext('https://solscan.io/account/'+encodeURIComponent(t.pda),'On-chain account'))),
+      h('div',{className:'av-controls'},h('button',{disabled:busy||number===1,onClick:()=>move(number-1)},'Previous'),h('button',{disabled:busy||!current||number*current.pageSize>=current.total,onClick:()=>move(number+1)},'Next'))));
   };
 }

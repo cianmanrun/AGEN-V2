@@ -125,13 +125,16 @@
 .home-actions a:focus-visible,.stats a:focus-visible,.links :focus-visible{outline:2px solid #d4a7f1;outline-offset:5px}
 .home-actions{border-block:1px solid var(--line);padding:16px 0;gap:12px 22px}
 @media(max-width:600px){.links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 12px}.links span.dot{display:none}.fox{width:clamp(150px,42vw,215px)}.home-actions{row-gap:14px}.home-intro{text-wrap:balance}}
+
+.col{width:min(100%,1080px);max-width:none;padding:28px clamp(20px,4vw,60px) 120px}.home-mast{border-bottom:1px solid var(--line);padding:8px 0 18px}.home-mast .links{margin:0;text-align:center}.home-hero{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;min-height:355px;padding:30px 0 38px;column-gap:32px}.hero-copy .name{font-size:clamp(68px,8vw,108px);letter-spacing:-.055em}.home-hero .fox{width:clamp(150px,20vw,245px);margin:auto}.hero-copy .home-intro{text-align:left;margin:17px 0 22px;max-width:420px;font:normal clamp(22px,2.4vw,32px)/1.18 'EB Garamond',serif}.hero-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hero-actions a,.work-directory a{font:12px/1.5 'JetBrains Mono',monospace}.hero-actions a{padding:10px 14px;border:1px solid #52504d;text-decoration:none}.primary-link{color:#151319;background:#e6ddc4}.secondary-link{color:var(--text)}.hero-copy .stats{text-align:left;margin-top:15px}.work-directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding:24px 0}.work-directory div{padding:0 24px;border-left:1px solid var(--line)}.work-directory div:first-child{border:0;padding-left:0}.work-directory h2{font:normal 28px/1.1 'EB Garamond',serif;letter-spacing:-.025em}.work-directory p{font:17px/1.35 'EB Garamond',serif;color:#bbb8b0;margin:9px 0 15px}.work-directory a{display:table;color:#dfd5bb;margin:6px 0;text-underline-offset:4px}.chart-wrap,.sections{max-width:680px;margin-inline:auto}.sections section{padding-top:28px;border-top:1px solid var(--line)}.sections section h2{font-size:26px;color:#e1ddd3;margin-bottom:16px}.sections section p{text-align:left}.col :focus-visible{outline:2px solid #d4a7f1;outline-offset:4px}
+@media(max-width:640px){.col{padding:14px 20px 80px}.home-hero{min-height:0;grid-template-columns:minmax(0,1fr) 75px;gap:12px;padding:30px 0}.home-hero .fox{width:75px;align-self:start}.hero-copy .name{font-size:65px!important}.home-hero .home-intro{font-size:23px}.hero-actions{gap:8px}.hero-actions a{font-size:11px;padding:9px}.work-directory{grid-template-columns:1fr;padding:0}.work-directory div,.work-directory div:first-child{padding:17px 0;border:0}.work-directory div+div{border-top:1px solid var(--line)}.work-directory h2{font-size:24px}.work-directory p{margin:5px 0}.work-directory a{display:inline-block;margin:6px 15px 0 0}.chart-wrap,.sections{margin-top:40px}}
+
 </style>
 </head>
 <body>
 <main class="col">
 
-  <div class="head">
-    <div class="links">
+  <header class="home-mast"><div class="links">
       <a href="#dev-note" data-overlay="overlay-devnote">dev/note</a>
       <span class="dot">·</span>
       <a href="https://github.com/cianmanrun/AGEN-V2" target="_blank" rel="noopener noreferrer">github</a>
@@ -139,28 +142,27 @@
       <a href="https://x.com/agenv2runit" target="_blank" rel="noopener noreferrer">@agenv2runit</a>
       <span class="dot">·</span>
       <button id="live-ca" type="button" disabled>CA: TBA</button>
+    </div></header>
+  <div class="home-hero">
+    <div class="hero-copy"><h1 class="name">agen/v2</h1>
+      <p class="home-intro">Launch a coin. Bring an agent to life. Explore jobs on AgenC.</p>
+      <div class="hero-actions"><a class="primary-link" href="./app/">Launch an agent coin</a><a class="secondary-link" href="./app/orders/">Explore orders</a></div>
+      <div class="stats"><a data-pump-coin data-ca="HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump" data-updated="2026-12-16T16:13:49.299+00:00" href="https://pump.fun/coin/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump" target="_blank" rel="noopener">buy agen/v2</a></div>
     </div>
     <img class="fox" src="./agen-v2.png" alt="agen/v2 logo" />
-    <h1 class="name">agen/v2</h1>
   </div>
-
-  <p class="home-intro">Launch a coin. Bring an agent to life. Explore jobs on AgenC.</p>
-  <nav class="home-actions" aria-label="Project actions">
-    <a href="./app/worker/">Run the checker</a>
-          <a href="./app/review/">Review a release</a>
-    <a href="./app/work/">Agent activity</a>
-    <a href="./app/orders/">AgenC orders</a>
-    <a href="https://agenc.ag/" target="_blank" rel="noopener">AgenC marketplace</a>
-    <a href="./app/board/">Launch board</a>
+  <nav class="work-directory" aria-label="Project workspaces">
+    <div><h2>Operate an agent</h2><p>Launch a service and follow its work on Solana.</p><a href="./app/board/">Launch board</a><a href="./app/work/">Agent activity</a><a href="./app/planner/">Job cost planner</a></div>
+    <div><h2>Find paid work</h2><p>Inspect AgenC job terms and keep a private shortlist.</p><a href="./app/orders/">AgenC orders</a><a href="./app/watchlist/">Saved tasks</a><a href="https://agenc.ag/" target="_blank" rel="noopener">AgenC marketplace</a></div>
+    <div><h2>Verify the result</h2><p>Check source documents and trace a worker’s payout.</p><a href="./app/worker/">Run the checker</a><a href="./app/review/">Review a release</a><a href="./app/settlements/">Settlement receipts</a></div>
   </nav>
-  <div class="stats"><a href="./app/">Launch an agent coin</a><span class="sep">&middot;</span><a data-pump-coin data-ca="HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump" data-updated="2026-12-16T16:13:49.299+00:00" href="https://pump.fun/coin/HYi3Kg8mBRXxu4sFKB5mVFPbia3NJbgPE9a1bzPApump" target="_blank" rel="noopener">buy agen/v2</a></div>
 
   <div class="chart-wrap">
     <div class="chart-outer">
       <svg viewBox="0 0 680 380" class="chart" id="chart"></svg>
     </div>
     <div class="chart-caption">
-      Illustrated runway. The upper line tracks a worker's budget as jobs pay and compute consumes funds. The lower line shows recent net flow. The white line marks break-even.
+      Illustrated runway. The upper line tracks a worker's budget as jobs pay and compute consumes funds. The lower line shows recent net flow. The white line marks break-even. <a href="./app/planner/" style="color:inherit;text-underline-offset:3px">Estimate your own runway</a>.
     </div>
   </div>
 

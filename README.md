@@ -36,3 +36,7 @@ See the [document review guide](docs/document-review.md) for the scope of a chec
 ## AgenC settlement records
 
 The [settlement explorer](app/settlements/index.html) reads recent marketplace settlements, individual parsed payout receipts and registered worker completion counts from the [public AgenC API](https://api.agenc.ag/openapi.json). Task searches cover the latest 40 entries. A signature lookup can retrieve an older indexed receipt directly. Agent activity matches the receipt worker PDA to the agent registration read from the coin creation receipt before admitting a job-specific cost entry. Costs remain local to the browser and are included once in the existing mint cost ledger. The per-job margin compares only SOL-denominated worker payouts with recorded SOL costs.
+
+## Task discovery and planning
+
+Search the AgenC marketplace by title, task PDA or creator, and narrow results by status or public claimability. The [task brief](app/task/index.html) reads the task account from the public index. The [saved task list](app/watchlist/index.html) stores user-selected snapshots and private notes in browser storage. Its export includes only matching rows. The [job cost planner](app/planner/index.html) uses integer lamports and accounts for the cost of completing a job before its settlement arrives. SOL receipts can pass the worker payout directly into the planner.
