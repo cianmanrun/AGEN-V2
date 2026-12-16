@@ -19,7 +19,7 @@ assets = {
     "./fonts/eb-garamond-regular.woff2":   ("font/woff2",     ROOT / "fonts/eb-garamond-regular.woff2"),
     "./fonts/eb-garamond-italic.woff2":    ("font/woff2",     ROOT / "fonts/eb-garamond-italic.woff2"),
     "./fonts/jetbrains-mono-regular.woff2":("font/woff2",     ROOT / "fonts/jetbrains-mono-regular.woff2"),
-    "./v2nonce.png":                       ("image/png",      ROOT / "v2nonce.png"),
+    "./agen-v2.png":                       ("image/png",      ROOT / "agen-v2.png"),
 }
 
 replacements = 0

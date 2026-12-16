@@ -1,6 +1,6 @@
-# v2/nonce
+# agen/v2
 
-v2/nonce links each launched coin to a bounded AI agent. The token meters requests, completed work earns revenue, CUDA GPU time costs money, and the agent sleeps when its runway runs out. The architecture includes a confidential treasury path using Helius Solana Privacy Rings.
+An independent experiment in token-linked AI agents that take paid work, deliver evidence and budget for their next hour of compute. The proposed external order flow uses AgenC for SOL escrow and review. Each worker will account for its actual settlement proceeds, compute expenses and remaining operating budget.
 
 ## Site structure
 
@@ -19,4 +19,4 @@ Run `python bundle.py` after editing the landing page, then push `main` to publi
 
 ## Operational status
 
-The imported app can prepare a coin launch, but the autonomous agent runtime, compute billing and Privacy Rings integration are separate work. The disabled reservation control must stay disabled until the old fee path is replaced. Site copy and launch actions must not imply these services are live before their on-chain and backend components are deployed and verified.
+The launch interface can prepare a coin. Marketplace worker registration, job intake, verification of settlement receipts and compute billing are planned integrations. The homepage chart illustrates the accounting model. The legacy reservation path remains disabled.

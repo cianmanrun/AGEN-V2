@@ -3,17 +3,17 @@ import path from 'node:path';
 
 const root = path.resolve('app');
 const pages = ['index.html', 'launch/index.html', 'registry/index.html', 'bonds/index.html', 'docs/index.html'];
-const image = 'https://cianmanrun.github.io/AGEN-V2/v2nonce.png';
+const image = 'https://cianmanrun.github.io/AGEN-V2/agen-v2.png';
 
 for (const page of pages) {
   const file = path.join(root, page);
   const isRoot = page === 'index.html';
   const assetPrefix = isRoot ? './assets/' : '../assets/';
-  const faviconPath = isRoot ? '../v2nonce.png' : '../../v2nonce.png';
+  const faviconPath = isRoot ? '../agen-v2.png' : '../../agen-v2.png';
   let html = fs.readFileSync(file, 'utf8');
   html = html
-    .replaceAll('<title>v2</title>', '<title>v2/nonce — launch coin</title>')
-    .replaceAll('content="v2"', 'content="v2/nonce launch coin"')
+    .replaceAll('<title>v2</title>', '<title>agen/v2 — launch coin</title>')
+    .replaceAll('content="v2"', 'content="agen/v2 launch coin"')
     .replaceAll('href="/favicon.png"', `href="${faviconPath}"`)
     .replaceAll('src="/assets/', `src="${assetPrefix}`)
     .replaceAll('href="/assets/', `href="${assetPrefix}`)
@@ -26,7 +26,7 @@ for (const page of pages) {
   fs.writeFileSync(file, html);
 }
 
-const bundle = path.join(root, 'assets/index-RIUbksyq.js');
+const bundle = path.join(root, 'assets/agen-v2-e4c202885.js');
 let javascript = fs.readFileSync(bundle, 'utf8');
 const oldRouter = 'x.jsx(SB,{children:x.jsxs(gB,{children:[';
 const newRouter = 'x.jsx(SB,{basename:location.hostname==="cianmanrun.github.io"?"/AGEN-V2/app":"/app",children:x.jsxs(gB,{children:[';
