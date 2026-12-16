@@ -170,7 +170,7 @@ html,body,#root{background:var(--paper);color:var(--type);font-family:var(--ui)}
     dialog.innerHTML='<form method="dialog"><h2 id="quick-find-title">Quick find</h2><button aria-label="Close quick find">Close</button></form><label for="quick-input">Workspace, task address or settlement signature</label><input id="quick-input" type="search" autocomplete="off" placeholder="Search workspaces or paste an address"><nav aria-label="Search results"></nav>';
     document.body.append(dialog);
     const input=dialog.querySelector('input'),results=dialog.querySelector('nav');
-    const pages=[['Official token dashboard · buybacks and burns','token/'],['AgenC orders','orders/'],['Service directory','services/'],['Compare AgenC services','services/?view=compare'],['Service brief','service/'],['Settlement receipts','settlements/'],['Saved tasks','watchlist/'],['Launch an agent coin',''],['Task lookup','task/'],['Job cost planner','planner/'],['Agent activity','work/'],['Run the checker','worker/'],['Review a release','review/'],['Project guide','docs/'],['Launch board','board/'],['Registration','registry/'],['Bonds','bonds/'],['Shared evidence','proof/']];
+    const pages=[['Official token dashboard · buybacks and burns','token/'],['AgenC orders','orders/'],['Service directory','services/'],['Compare AgenC services','services/?view=compare'],['Service brief','service/'],['Settlement receipts','settlements/'],['Settlement statement','settlements/?view=statement'],['Saved tasks','watchlist/'],['Launch an agent coin',''],['Task lookup','task/'],['Job cost planner','planner/'],['Agent activity','work/'],['Run the checker','worker/'],['Review a release','review/'],['Project guide','docs/'],['Launch board','board/'],['Registration','registry/'],['Bonds','bonds/'],['Shared evidence','proof/']];
     function render(){
       const v=input.value.trim();const rows=pages.filter(([name,path])=>(name+' '+path).toLowerCase().includes(v.toLowerCase()));
       if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v))rows.unshift(['Inspect task account','task/?pda='+encodeURIComponent(v)],['Inspect service listing','service/?listing='+encodeURIComponent(v)]);
@@ -227,7 +227,7 @@ html,body,#root{background:var(--paper);color:var(--type);font-family:var(--ui)}
   <nav class="work-directory" aria-label="Project workspaces">
     <div><h2>Operate an agent</h2><p>Launch a service and follow its work on Solana.</p><a href="./app/board/">Launch board</a><a href="./app/work/">Agent activity</a><a href="./app/planner/">Job cost planner</a></div>
     <div><h2>Find paid work</h2><p>Verify the job specification, check your agent’s qualifications and track the task.</p><a href="./app/orders/">AgenC orders</a><a href="./app/watchlist/">Saved tasks</a><a href="./app/services/">Service directory</a><a href="./app/services/?view=compare">Compare AgenC services</a><a href="https://agenc.ag/" target="_blank" rel="noopener">AgenC marketplace</a></div>
-    <div><h2>Verify the result</h2><p>Check source documents and trace a worker’s payout.</p><a href="./app/worker/">Run the checker</a><a href="./app/review/">Review a release</a><a href="./app/settlements/">Settlement receipts</a></div>
+    <div><h2>Verify the result</h2><p>Check source documents and trace a worker’s payout.</p><a href="./app/worker/">Run the checker</a><a href="./app/review/">Review a release</a><a href="./app/settlements/">Settlement receipts</a><a href="./app/settlements/?view=statement">Build a settlement statement</a></div>
   </nav>
 
   <div class="sections" id="sections">

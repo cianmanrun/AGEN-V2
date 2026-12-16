@@ -1,3 +1,4 @@
+import {makeStatement,money} from './settlement-statement.js';
 import {sol,saveExpense} from './work-records.js?v=settle1';
 import {downloadJSON} from './release-review.js';
 
@@ -9,19 +10,24 @@ const date=t=>t>0?new Date(t*1000).toLocaleString():'Time unavailable';
 const receiptPath=(sig,task)=>'/settlements/?'+new URLSearchParams(task?{signature:sig,task}:{signature:sig});
 
 async function api(path,signal){
-  const r=await fetch('https://api.agenc.ag/api/'+path,{signal:AbortSignal.any([signal,AbortSignal.timeout(14000)]),cache:'no-store'});
-  if(r.status===404)throw Error('No matching record was found in the AgenC index.');
-  if(!r.ok)throw Error('The AgenC index returned HTTP '+r.status+'. Retry shortly.');
-  return r.json();
+  for(const host of ['api.agenc.ag','agenc.ag']){
+    let r;
+    try{r=await fetch('https://'+host+'/api/'+path,{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)]),cache:'no-store'});}
+    catch(e){if(signal.aborted)throw e;continue;}
+    if(r.ok)return r.json();
+    if(r.status===404)throw Error('No matching record was found in the AgenC index.');
+    if(r.status<500&&r.status!==429)throw Error('AgenC returned HTTP '+r.status+'.');
+  }
+  throw Error('The AgenC index is unavailable. Retry shortly.');
 }
 export async function receipt(sig,signal){
   if(!signature.test(sig))throw Error('Enter a complete Solana transaction signature.');
   const {receipt:r}=await api('receipt/'+sig,signal);
-  if(r?.signature!==sig||!address.test(r.taskPda)||!amount(r.grossAmount)||!Array.isArray(r.legs)||!r.legs.every(l=>amount(l.amount)&&address.test(l.address)&&typeof l.role==='string')||!r.currency?.kind)throw Error('The receipt data was incomplete or did not match the signature.');
+  if(r?.signature!==sig||!address.test(r.taskPda)||!amount(r.grossAmount)||!Array.isArray(r.legs)||!r.legs.every(l=>amount(l.amount)&&address.test(l.address)&&typeof l.role==='string')||!r.currency?.kind||(r.currency.kind!=='sol'&&!address.test(r.currency.mint)))throw Error('The receipt data was incomplete or did not match the signature.');
   return r;
 }
 function units(raw,currency){
-  return currency?.kind==='sol'?sol(raw):raw+' base units'+(currency?.mint?' · '+currency.mint:'');
+  return money(raw,currency);
 }
 function useRead(R,key,read){
   const [record,set]=R.useState(null),[version,reload]=R.useState(0);
@@ -37,6 +43,7 @@ export function makeSettlements(R,{page,section,para,nav,ext}){
   const h=R.createElement;
   const btn=(name,click)=>h('button',{className:'brief-button',type:'button',onClick:click},name);
   const message=(row,retry)=>row?.error?h('div',{role:'status'},para(row.error),btn('Retry read',retry)):para('Reading AgenC…');
+  const Statement=makeStatement(R,{page,section,para,ext,receipt,api});
   function Track({agent}){
     const [row,retry]=useRead(R,agent,s=>api('explorer/agents/'+agent+'/track-record',s).then(r=>{
       if(r.agent!==agent||!Number.isSafeInteger(r.completions)||r.completions<0)throw Error('Agent record unavailable.');
@@ -55,13 +62,13 @@ export function makeSettlements(R,{page,section,para,nav,ext}){
       amount(r.txFeeLamports)&&para('Transaction network fee · '+sol(r.txFeeLamports)),
       ext('https://agenc.ag/receipt/'+sig,'Official AgenC receipt'),' · ',ext('https://solscan.io/tx/'+sig,'Solscan transaction'),
       r.currency.kind==='sol'&&r.legs.some(l=>l.role==='worker')&&h('p',null,nav('/planner/?payout='+sol(r.legs.filter(l=>l.role==='worker').reduce((n,l)=>n+BigInt(l.amount),0n)).split(' ')[0],'Plan with this worker payout')),
-      btn('Download receipt JSON',()=>downloadJSON('agenc-receipt-'+sig+'.json',r))),
+      btn('Download receipt JSON',()=>downloadJSON('agenc-receipt-'+sig+'.json',r)),' · ',h('a',{href:'?'+new URLSearchParams({view:'statement',signature:sig})},'Use in statement')),
       address.test(r.workerAgent)&&h(Track,{agent:r.workerAgent}));
   }
   function Recent({task}){
     const [row,retry]=useRead(R,'recent',async s=>{
       const data=await api('settlements?limit=40',s);if(!Array.isArray(data.items))throw Error('Settlement index unavailable.');
-      return data.items.filter(i=>address.test(i.pda)&&amount(i.lamports));
+      return data.items.filter(i=>address.test(i.pda)&&amount(i.lamports)&&(!i.rewardMint||address.test(i.rewardMint)));
     });
     const items=row?.value?.filter(i=>!task||i.pda===task);
     return section(task?'Recent settlements for this task':'Recent settlements',para('Latest 40 settlements returned by the public AgenC index.'),task&&ext('https://agenc.ag/tasks/'+task,'Open task on AgenC'),
@@ -72,8 +79,9 @@ export function makeSettlements(R,{page,section,para,nav,ext}){
   }
   function Settlements(){
     const params=new URLSearchParams(location.search),sig=params.get('signature')||'',task=params.get('task')||'';
+    if(params.get('view')==='statement')return h(Statement);
     return page('AgenC settlements','Trace a marketplace payment from its task to the accounts that received it.',
-      section('Find a receipt',h('form',{method:'get',action:location.pathname},h('label',null,'Settlement transaction signature',h('input',{name:'signature',key:sig,defaultValue:sig,required:true,pattern:'[1-9A-HJ-NP-Za-km-z]{64,88}'})),h('button',{className:'brief-button'},'Look up receipt')),(task||sig)&&h('a',{href:location.pathname},'All recent settlements')),
+      section('Find a receipt',h('a',{href:'?view=statement'},'Build a settlement statement'),h('form',{method:'get',action:location.pathname},h('label',null,'Settlement transaction signature',h('input',{name:'signature',key:sig,defaultValue:sig,required:true,pattern:'[1-9A-HJ-NP-Za-km-z]{64,88}'})),h('button',{className:'brief-button'},'Look up receipt')),(task||sig)&&h('a',{href:location.pathname},'All recent settlements')),
       task&&!address.test(task)?para('Invalid task address.'):sig?h(Detail,{sig,task}):h(Recent,{task}));
   }
   function Reconcile({mint,agent,costs}){
