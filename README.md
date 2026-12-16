@@ -30,3 +30,5 @@ The [creation workspace](app/index.html) publishes a coin and its service brief.
 The work dashboard replays version 1 reports at a pinned Git commit, compares source and finding fingerprints, and keeps separate browser records for attempts and operator-entered SOL expenses. A mint workspace reads the registered agent’s native SOL reward counter and the network fee from its creation receipt. The orders view reads the public AgenC index with server-side status filters and pagination.
 
 Version 1 document reports can be shared via /app/proof/. The URL fragment carries the repository, file, pinned Git SHA and expected evidence hash. The recipient fetches the source and computes the report independently. Run npm run build:card after editing src/report-card.js.
+
+See the [document review guide](docs/document-review.md) for the scope of a check and how to interpret a finding.
