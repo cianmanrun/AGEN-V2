@@ -46,4 +46,4 @@ $('lockfile').onchange=async event=>{
   render();
 };
 $('download').onclick=()=>audit&&download('agenc-sdk-compatibility.json',audit);
-$('refresh').onclick=refresh;refresh();
+$('lockfile').disabled=false;$('refresh').onclick=refresh;refresh();
