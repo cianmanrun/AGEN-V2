@@ -2,8 +2,8 @@
   const display = document.getElementById('live-ca');
   if (!display) return;
 
-  const feed = 'https://raw.githubusercontent.com/dellmodrun/v2-nonce/ca-live/ca.json';
-  const freshFeed = 'https://api.github.com/repos/dellmodrun/v2-nonce/contents/ca.json?ref=ca-live';
+  const feed = 'https://raw.githubusercontent.com/cianmanrun/AGEN-V2/ca-live/ca.json';
+  const freshFeed = 'https://api.github.com/repos/cianmanrun/AGEN-V2/contents/ca.json?ref=ca-live';
   const validAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   let currentAddress = null;
   let loading = false;

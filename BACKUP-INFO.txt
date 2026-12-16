@@ -1,0 +1,6 @@
+v2/nonce backup
+Source: https://github.com/dellmodrun/v2-nonce
+Live site: https://v2nonce.run/
+Main branch: site source and app
+ca-live-snapshot/ca.json: current independent CA value
+media/: project intro video and renderer
