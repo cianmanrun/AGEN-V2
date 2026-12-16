@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = path.resolve('app');
 const pages = ['index.html', 'launch/index.html', 'registry/index.html', 'board/index.html', 'bonds/index.html', 'docs/index.html'];
-const image = 'https://cianmanrun.github.io/AGEN-V2/agen-v2.png';
+const image = 'https://agenv2.fun/agen-v2.png';
 
 for (const page of pages) {
   const file = path.join(root, page);

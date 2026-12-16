@@ -20,7 +20,7 @@ export async function terms(c) {
   const record=getProtocolConfigDecoder().decode(account.data);
   return {stake:record.minAgentStake.toString(),paused:record.protocolPaused};
 }
-const workerUrl=mint=>"https://cianmanrun.github.io/AGEN-V2/app/worker/?mint="+mint.toBase58();
+export const workerUrl=mint=>"https://agenv2.fun/app/worker/?mint="+mint.toBase58();
 export function registration(payer,mint,approvedStake) {
   const endpoint=workerUrl(mint);
   const data=getRegisterAgentInstructionDataEncoder().encode({agentId:mint.toBytes(),capabilities:1n,endpoint,metadataUri:null,stakeAmount:BigInt(approvedStake)});
@@ -33,6 +33,7 @@ export async function verify(c,mint) {
   const pda=identity(mint),account=await c.getAccountInfo(pda);
   validate(account,AGENT_REGISTRATION_DISCRIMINATOR);
   const record=getAgentRegistrationDecoder().decode(account.data);
-  if(record.endpoint!==workerUrl(mint)||!Buffer.from(record.agentId).equals(mint.toBuffer()))throw Error('Agent identity mismatch.');
+  const previousUrl='https://cianmanrun.github.io/AGEN-V2/app/worker/?mint='+mint.toBase58();
+  if(![workerUrl(mint),previousUrl].includes(record.endpoint)||!Buffer.from(record.agentId).equals(mint.toBuffer()))throw Error('Agent identity mismatch.');
   return {agent:pda.toBase58(),authority:record.authority,stake:record.stake.toString(),endpoint:record.endpoint};
 }

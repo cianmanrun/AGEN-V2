@@ -1,4 +1,4 @@
-import {identity, terms, registration, verify} from './agent.js';
+import {identity, terms, registration, verify, workerUrl} from './agent.js';
 import {Connection, PublicKey, Keypair, VersionedTransaction, TransactionMessage, ComputeBudgetProgram} from '@solana/web3.js';
 import {PUMP_SDK, OnlinePumpSdk, getBuyTokenAmountFromSolAmount} from '@pump-fun/pump-sdk';
 import BN from 'bn.js';
@@ -112,7 +112,7 @@ export async function issue(wallet,draft,progress) {
   if(prior){progress('Checking your previous submission');return confirm(c,JSON.parse(prior),key);}
   const payer=new PublicKey(wallet.address),mint=Keypair.generate();
   if(new TextEncoder().encode(draft.tokenName).length>32)throw Error('Coin names may use up to 32 UTF-8 bytes.');
-  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:{...draft.service,skill:"documentation-checker",mint:mint.publicKey.toBase58(),worker:"https://cianmanrun.github.io/AGEN-V2/app/worker/?mint="+mint.publicKey.toBase58()},website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
+  const uri=await publish({...wallet,publicKey:payer},{name:draft.tokenName,symbol:draft.tokenSymbol,description:draft.description,service:{...draft.service,skill:"documentation-checker",mint:mint.publicKey.toBase58(),worker:workerUrl(mint.publicKey)},website:draft.website,x:draft.twitter,telegram:draft.telegram},await optimize(draft.imageFile),progress);
   progress('Simulating your launch on Solana');
   const {tx,lastValidBlockHeight}=await prepare(c,payer,mint.publicKey,draft,uri);
   const sim=await c.simulateTransaction(tx,{sigVerify:false,commitment:'confirmed'});
