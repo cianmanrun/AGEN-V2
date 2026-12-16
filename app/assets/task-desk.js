@@ -1,13 +1,12 @@
-import {sol} from './work-records.js';
+import {reward,readTask,snapshot} from './task-terms.js';
+export {reward} from './task-terms.js';
+import {makeShortlistReview} from './shortlist-review.js';
+import {exportDeadline} from './task-calendar.js';
 import {downloadJSON} from './release-review.js';
 
 const prefix='agen-v2/followed-task/';
 export const validTask=v=>typeof v==='string'&&/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export const briefPath=id=>'/task/?pda='+encodeURIComponent(id);
-export function reward(t){
-  if(!/^\d+$/.test(String(t?.rewardLamports??'')))return 'Amount unavailable';
-  return t.rewardMint?t.rewardLamports+' base units · '+t.rewardMint:sol(t.rewardLamports);
-}
 function savedTasks(){
   try{return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).flatMap(k=>{
     try{const x=JSON.parse(localStorage[k]);return x&&validTask(x.pda)&&k===prefix+x.pda?[x]:[];}catch{return [];}
@@ -17,17 +16,22 @@ function useSaved(R){
   const [rows,set]=R.useState(savedTasks),[error,fail]=R.useState('');
   R.useEffect(()=>{const sync=()=>set(savedTasks());window.addEventListener('storage',sync);window.addEventListener('agen-watch',sync);return()=>{window.removeEventListener('storage',sync);window.removeEventListener('agen-watch',sync);};},[]);
   function change(id,value){
-    try{if(value)localStorage.setItem(prefix+id,JSON.stringify(value));else localStorage.removeItem(prefix+id);
+    try{
+      const key=prefix+id;
+      if(typeof value==='function'){
+        const raw=localStorage.getItem(key);
+        if(!raw){set(savedTasks());fail('This saved task was removed in another tab.');return false;}
+        value=value(JSON.parse(raw));
+      }
+      if(value)localStorage.setItem(key,JSON.stringify(value));else localStorage.removeItem(key);
       window.dispatchEvent(new Event('agen-watch'));fail('');return true;
     }catch{fail('This browser could not save the change. Check site storage permissions.');return false;}
   }
   return {rows,change,error};
 }
-function capture(t,prev){
-  return {pda:t.pda,title:t.title||'Marketplace task',status:t.status,taskType:t.taskType,rewardLamports:t.rewardLamports,rewardMint:t.rewardMint,deadlineUnix:t.deadlineUnix,savedAt:prev?.savedAt||new Date().toISOString(),checkedAt:new Date().toISOString(),note:prev?.note||''};
-}
 export function makeTaskPages(R,{page,section,para,nav,ext}){
   const h=R.createElement;
+  const ShortlistReview=makeShortlistReview(R);
   const button=(label,onClick)=>h('button',{type:'button',className:'desk-button',onClick},label);
   const formatTime=t=>Number(t)>0?new Date(Number(t)*1000).toLocaleString():'No deadline listed';
   function Task(){
@@ -38,9 +42,7 @@ export function makeTaskPages(R,{page,section,para,nav,ext}){
       if(!validTask(id))return;
       const ctrl=new AbortController();set({id,loading:true});
       (async()=>{try{
-        const r=await fetch('https://api.agenc.ag/api/tasks/'+id,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(12000)])});
-        if(!r.ok)throw Error(r.status===404?'This task is no longer in the AgenC public index.':'AgenC returned HTTP '+r.status+'.');
-        const {task}=await r.json();if(task?.pda!==id)throw Error('The returned task did not match this account.');
+        const task=await readTask(id,ctrl.signal);
         if(!ctrl.signal.aborted)set({id,task,at:new Date().toLocaleTimeString()});
       }catch(e){if(!ctrl.signal.aborted)set({id,error:e.message});}})();
       return ()=>ctrl.abort();
@@ -56,7 +58,7 @@ export function makeTaskPages(R,{page,section,para,nav,ext}){
         t.providerAgent&&h('p',null,'Provider agent · ',ext('https://solscan.io/account/'+t.providerAgent,t.providerAgent)),
         t.creatorPda&&h('p',null,'Creator account · ',ext('https://solscan.io/account/'+t.creatorPda,t.creatorPda)),
         para('Read from AgenC at '+read.at),h('div',{className:'desk-actions'},
-        button(saved?'Update saved snapshot':'Save task',()=>change(id,capture(t,saved))),button('Refresh task',()=>retry(v=>v+1)),button('Download task JSON',()=>downloadJSON('agenc-task-'+id+'.json',t)))):h('div',{role:'status'},para(read?.error||'Reading the AgenC task…'),read?.error&&button('Retry task',()=>retry(v=>v+1))),
+        button(saved?'Update saved snapshot':'Save task',()=>change(id,saved?prev=>snapshot(t,prev):snapshot(t,null))),Number(t.deadlineUnix)>0&&button('Export deadline to calendar',()=>exportDeadline(t)),button('Refresh task',()=>retry(v=>v+1)),button('Download task JSON',()=>downloadJSON('agenc-task-'+id+'.json',t)))):h('div',{role:'status'},para(read?.error||'Reading the AgenC task…'),read?.error&&button('Retry task',()=>retry(v=>v+1))),
         saved&&para('Saved snapshot · '+saved.status+' · '+new Date(saved.checkedAt).toLocaleString()),error&&para(error),
         h('div',{className:'desk-links'},ext('https://agenc.ag/tasks/'+id,'Open on AgenC'),nav('/settlements/?task='+id,'Find settlement'),ext('https://solscan.io/account/'+id,'Inspect account'))),
       h('div',{className:'desk-links'},nav('/orders/','Browse orders'),nav('/watchlist/','Saved tasks')));
@@ -64,7 +66,7 @@ export function makeTaskPages(R,{page,section,para,nav,ext}){
   function Note({row,change}){
     const [note,set]=R.useState(row.note||''),[msg,status]=R.useState('');
     R.useEffect(()=>set(row.note||''),[row.note]);
-    return h('details',null,h('summary',null,row.note?'Operator note':'Add a note'),h('form',{onSubmit:e=>{e.preventDefault();if(change(row.pda,{...row,note:note.trim()}))status('Note saved.');}},h('label',null,'Private note on this device',h('textarea',{value:note,onChange:e=>{set(e.target.value);status('');},rows:2})),h('button',{className:'desk-button'},'Save note')),h('span',{role:'status'},msg));
+    return h('details',null,h('summary',null,row.note?'Operator note':'Add a note'),h('form',{onSubmit:e=>{e.preventDefault();if(change(row.pda,prev=>({...prev,note:note.trim()})))status('Note saved.');}},h('label',null,'Private note on this device',h('textarea',{value:note,onChange:e=>{set(e.target.value);status('');},rows:2})),h('button',{className:'desk-button'},'Save note')),h('span',{role:'status'},msg));
   }
   function Watchlist(){
     const {rows,change,error}=useSaved(R);const [query,find]=R.useState('');
@@ -73,7 +75,7 @@ export function makeTaskPages(R,{page,section,para,nav,ext}){
       section('Your shortlist',nav('/orders/','Browse AgenC orders'),rows.length>0&&h('label',null,'Search saved tasks',h('input',{type:'search',value:query,onChange:e=>find(e.target.value)})),
       para(list.length+' of '+rows.length+' saved tasks'),error&&para(error),list.length>0&&button('Export matching tasks',()=>downloadJSON('agenc-saved-tasks.json',{exportedAt:new Date().toISOString(),tasks:list})),
       ...list.map(r=>h('article',{className:'av-record',key:r.pda},h('h3',null,nav(briefPath(r.pda),r.title)),para('Saved status · '+r.status+' · '+reward(r)),para('Snapshot updated '+new Date(r.checkedAt).toLocaleString()),h(Note,{row:r,change}),button('Remove from saved tasks',()=>change(r.pda,null)))),
-      !rows.length&&para('Open an order, choose Task brief, then Save task.'),rows.length>0&&!list.length&&para('No saved tasks match your search.')));
+      !rows.length&&para('Open an order, choose Task brief, then Save task.'),rows.length>0&&!list.length&&para('No saved tasks match your search.')),h(ShortlistReview,{rows,change}));
   }
   return {Task,Watchlist};
 }
