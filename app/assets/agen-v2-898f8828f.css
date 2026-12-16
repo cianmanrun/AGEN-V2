@@ -1,10 +1,10 @@
 /* Match the agen/v2 landing page while keeping the imported app layout intact. */
 :root {
-  --background: 60 2% 17%;
+  --background: 0 0% 0%;
   --foreground: 0 0% 100%;
-  --card: 60 2% 20%;
+  --card: 0 0% 0%;
   --card-foreground: 0 0% 100%;
-  --popover: 60 2% 20%;
+  --popover: 0 0% 0%;
   --popover-foreground: 0 0% 100%;
   --primary: 0 0% 94%;
   --primary-foreground: 60 2% 17%;
@@ -17,16 +17,16 @@
   --border: 60 2% 29%;
   --input: 60 2% 29%;
   --ring: 44 42% 71%;
-  --navbar-background: 60 2% 17%;
+  --navbar-background: 0 0% 0%;
   --navbar-border: 60 2% 29%;
-  --wallet-surface: 60 2% 20%;
+  --wallet-surface: 0 0% 0%;
   --wallet-ink: 0 0% 100%;
   --wallet-divider: 60 2% 29%;
   --wallet-badge: 60 2% 25%;
   --wallet-muted: 60 3% 64%;
-  --bg: #2c2c2a;
-  --bg-panel: #363633;
-  --bg-row-alt: #323230;
+  --bg: #000000;
+  --bg-panel: #000000;
+  --bg-row-alt: #000000;
   --ink: #ffffff;
   --ink-2: #deded8;
   --ink-3: #aaa9a3;
