@@ -19,9 +19,18 @@ async function checkDocument(repository, file) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || repo.split('/').some(p=>p==='.'||p==='..')) throw Error('Enter a public GitHub repository as owner/name.');
   file=file.trim();
   if (!file || file.split('/').some(x=>!x||x==='.'||x==='..')) throw Error('Enter a file path relative to the repository root.');
-  const [commit] = await github(repo+'/commits?per_page=1');
-  const sha=commit.sha;
-  const [text,tree]=await Promise.all([github(repo+'/contents/'+file.split('/').map(encodeURIComponent).join('/')+'?ref='+sha,true),github(repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1')]);
+  let text, tree, sha, snapshot=false;
+  try {
+    const [commit]=await github(repo+'/commits?per_page=1');
+    sha=commit.sha;
+    [text,tree]=await Promise.all([github(repo+'/contents/'+file.split('/').map(encodeURIComponent).join('/')+'?ref='+sha,true),github(repo+'/git/trees/'+commit.commit.tree.sha+'?recursive=1')]);
+  } catch(error) {
+    if(repo.toLowerCase()!=='cianmanrun/agen-v2'||file!=='README.md') throw error;
+    const res=await fetch(new URL('./checker-source.json',import.meta.url));
+    if(!res.ok)throw error;
+    const saved=await res.json();
+    sha=saved.sha;text=saved.text;tree={tree:saved.paths.map(path=>({path})),truncated:false};snapshot=true;
+  }
   const paths=new Set(tree.tree.map(x=>x.path));
   const results=[];
   let fence='';
@@ -38,7 +47,7 @@ async function checkDocument(repository, file) {
       results.push({line:index+1,target,status:!path||paths.has(path)?'found':tree.truncated?'unverified':'missing'});
     }
   }
-  return {id:crypto.randomUUID(),time:new Date().toISOString(),repo,file,sha,results,execution:'Browser document checker',settlement:null};
+  return {id:crypto.randomUUID(),time:new Date().toISOString(),repo,file,sha,results,snapshot,execution:'Browser document checker',settlement:null};
 }
 
 export function makePages(R,Link,Layout) {
@@ -51,14 +60,14 @@ export function makePages(R,Link,Layout) {
   const sdk=()=>import('./issuer.bundle.js?v=directory1');
   function report(r){
     return section(r.repo+' / '+r.file,ext('https://github.com/'+r.repo+'/blob/'+r.sha+'/'+r.file.split('/').map(encodeURIComponent).join('/'),'Source at '+r.sha.slice(0,10)),
-      para(r.results.length+' inline file links checked · '+r.results.filter(x=>x.status==='missing').length+' missing · '+new Date(r.time).toLocaleString()),
+      r.snapshot&&para('Source: bundled repository snapshot.'),para(r.results.length+' inline file links checked · '+r.results.filter(x=>x.status==='missing').length+' missing · '+new Date(r.time).toLocaleString()),
       h('details',null,h('summary',null,'Inspect results'),h('ol',null,...r.results.map((x,i)=>h('li',{key:i},'Line '+x.line+' · '+x.target+' · '+x.status)))),
       h('button',{type:'button',className:'brief-button',onClick:()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='agen-v2-'+r.sha.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}},'Download report'));
   }
   function Worker(){
     const [repo,setRepo]=R.useState('cianmanrun/AGEN-V2'),[file,setFile]=R.useState('README.md'),[busy,wait]=R.useState(false),[msg,status]=R.useState(''),[result,show]=R.useState(null);
     async function submit(e){e.preventDefault();wait(true);status('Checking the latest revision…');show(null);
-      try{const r=await checkDocument(repo,file);show(r);try{localStorage.setItem(ledgerKey,JSON.stringify([r,...history()].slice(0,25)));status('Report saved on this device.');}catch{status('Report ready. Download it to keep a copy.');}}
+      try{const r=await checkDocument(repo,file);show(r);try{localStorage.setItem(ledgerKey,JSON.stringify([r,...history()].slice(0,25)));status(r.snapshot?'GitHub is unavailable. Checked the bundled revision and saved the report on this device.':'Report saved on this device.');}catch{status('Report ready. Download it to keep a copy.');}}
       catch(err){status(err.message);}finally{wait(false);}}
     return page('Documentation checker','Check inline Markdown file links against a pinned GitHub revision. Runs in your browser, without a coin or wallet.',
       section('Run a check',h('form',{onSubmit:submit},h('label',null,'Public repository',h('input',{value:repo,onChange:e=>setRepo(e.target.value),required:true})),h('label',null,'Markdown file',h('input',{value:file,onChange:e=>setFile(e.target.value),required:true})),h('button',{disabled:busy,className:'brief-button'},busy?'Checking…':'Run check')),para('Checks relative file paths. External URLs, page anchors and reference-style links are outside this check.'),h('p',{role:'status'},msg)),result&&report(result),nav('/work','View work history'));
