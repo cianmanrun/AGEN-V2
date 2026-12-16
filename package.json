@@ -1,6 +1,7 @@
 {
     "name": "agen-v2-launch",
     "scripts": {
+        "build:delivery": "esbuild src/delivery-hash.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=eof --outfile=app/assets/delivery-hash.bundle.js",
         "build:jobspec": "esbuild node_modules/@tetsuo-ai/marketplace-sdk/src/values/job-spec.ts --bundle --format=esm --platform=browser --target=es2022 --outfile=app/assets/jobspec-hash.bundle.js",
         "build:issuer": "node scripts/build-issuer.mjs",
         "build:card": "esbuild src/report-card.js --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=eof --outfile=app/assets/report-card.bundle.js"
@@ -11,6 +12,7 @@
     "type": "module",
     "dependencies": {
         "@dha-team/arbundles": "1.2.0",
+        "@noble/hashes": "1.8.2",
         "@pump-fun/pump-sdk": "4.3.1",
         "@solana/web3.js": "1.98.4",
         "@tetsuo-ai/marketplace-sdk": "0.14.0",

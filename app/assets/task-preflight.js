@@ -1,3 +1,4 @@
+import {makeDeliveryReview,makeFilePicker} from './delivery-review.js';
 import {canonicalJobSpecHash} from './jobspec-hash.bundle.js';
 import {downloadJSON} from './release-review.js';
 
@@ -70,6 +71,8 @@ export function assess(task,agent){
 
 export function makePreflight(R,{section,para,ext}){
   const h=R.createElement;
+  const Picker=makeFilePicker(R);
+  const Delivery=makeDeliveryReview(R,Picker);
   function Spec({task}){
     const [result,set]=R.useState(null),active=R.useRef();
     R.useEffect(()=>()=>active.current?.abort(),[]);
@@ -91,7 +94,7 @@ export function makePreflight(R,{section,para,ext}){
       para('Check the creator’s specification against the SHA-256 recorded for this task.'),
       h('code',{style:{overflowWrap:'anywhere'}},task.jobSpecHash),
       h('div',{className:'desk-actions'},url&&h('button',{className:'brief-button',onClick:()=>verify(null),disabled:result?.busy},'Verify hosted specification'),
-      h('label',null,'Verify a local specification',h('input',{type:'file',accept:'.json,application/json',onChange:e=>{const f=e.target.files[0];e.target.value='';if(f)verify(f);}}))),
+      h(Picker,{label:'Verify a local specification',accept:'.json,application/json',onSelect:verify})),
       h('p',{role:'status'},result?.busy?'Checking specification…':result?.error|| (v?'Verified against the AgenC task record.':!url?'Select the job specification JSON to check it on this device.':'')),
       p&&h('article',{className:'av-record'},h('h3',null,typeof p.title==='string'?p.title:'Verified brief'),
         typeof p.shortDescription==='string'&&para(p.shortDescription),typeof p.fullDescription==='string'&&para(p.fullDescription),
@@ -99,7 +102,8 @@ export function makePreflight(R,{section,para,ext}){
         h('button',{className:'desk-button',onClick:()=>downloadJSON('agenc-verified-brief-'+task.pda+'.json',{
           taskPda:task.pda,taskSource:'https://api.agenc.ag/api/tasks/'+task.pda,specUri:task.jobSpecUri,
           schemaVersion:1,kind:'agenc.marketplace.jobSpecEnvelope',verifiedAt:v.verifiedAt,
-          integrity:{algorithm:'sha256',canonicalization:'json-stable-v1',payloadHash:v.hash},payload:p})},'Download verified brief'))));
+          integrity:{algorithm:'sha256',canonicalization:'json-stable-v1',payloadHash:v.hash},payload:p})},'Download verified brief')),
+      v&&h(Delivery,{task,verified:v})));
   }
   function AgentCheck({task}){
     const [input,setInput]=R.useState(''),[result,set]=R.useState(null),active=R.useRef();
