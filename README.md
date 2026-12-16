@@ -32,3 +32,7 @@ The work dashboard replays version 1 reports at a pinned Git commit, compares so
 Version 1 document reports can be shared via /app/proof/. The URL fragment carries the repository, file, pinned Git SHA and expected evidence hash. The recipient fetches the source and computes the report independently. Run npm run build:card after editing src/report-card.js.
 
 See the [document review guide](docs/document-review.md) for the scope of a check and how to interpret a finding.
+
+## AgenC settlement records
+
+The [settlement explorer](app/settlements/index.html) reads recent marketplace settlements, individual parsed payout receipts and registered worker completion counts from the [public AgenC API](https://api.agenc.ag/openapi.json). Task searches cover the latest 40 entries. A signature lookup can retrieve an older indexed receipt directly. Agent activity matches the receipt worker PDA to the agent registration read from the coin creation receipt before admitting a job-specific cost entry. Costs remain local to the browser and are included once in the existing mint cost ledger. The per-job margin compares only SOL-denominated worker payouts with recorded SOL costs.

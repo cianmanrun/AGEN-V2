@@ -2,7 +2,7 @@ import {runs,launches,expenses,saveExpense,sol,workerPath} from './work-records.
 
 import {downloadJSON} from './release-review.js';
 
-export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPanel}){
+export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPanel,Reconcile}){
   const h=R.createElement;
   const metric=(label,value)=>h('div',{key:label},h('dt',null,label),h('dd',null,value));
   return function Dashboard(){
@@ -43,15 +43,16 @@ export function makeDashboard(R,{page,section,para,nav,ext,sdk,report,verifyPane
     return page('Agent activity','Inspect completed work, replay evidence and follow a coin’s operating record.',
       section('Agent workspace',mint?h('p',null,ext('https://solscan.io/token/'+encodeURIComponent(mint),mint),' · ',nav(worker,'Run this worker'),' · ',nav('/work','All local activity')):para('Open an agent from the launch board to see its on-chain SOL earnings, launch fee and recorded operating costs.'),
         !mint&&h('form',{method:'get',action:location.pathname},h('label',null,'Coin mint',h('input',{name:'mint',required:true,pattern:'[1-9A-HJ-NP-Za-km-z]{32,44}',value:lookup,onChange:e=>setLookup(e.target.value)})),h('label',null,'Creation signature (optional)',h('input',{name:'receipt',value:proof,onChange:e=>setProof(e.target.value)})),h('button',{className:'brief-button'},'Open coin workspace')),
-        ...(!mint?known.slice(0,8).map(l=>h('p',{key:l.signature},nav('/work/?mint='+l.mint+'&receipt='+l.signature,l.name||l.mint))):[]),nav('/board','Browse launch board')),
+        ...(!mint?known.slice(0,8).map(l=>h('p',{key:l.signature},nav('/work/?mint='+l.mint+'&receipt='+l.signature,l.name||l.mint))):[]),nav('/board','Browse launch board'),' · ',nav('/settlements/','Explore AgenC settlements')),
       mint&&section('Revenue and operating costs',bound?h('div',null,
         h('dl',{className:'av-metrics'},metric('AgenC SOL rewards earned',bound.agent?sol(bound.earned):'No registration at launch'),metric('Recorded operating costs',sol(total)),metric('Earnings less recorded costs',bound.agent?sol(BigInt(bound.earned)-total):'Unavailable'),metric('Launch network fee',sol(bound.fee))),
         para('Rewards come from the registered agent account. Costs are entries saved by this browser. The one-time launch fee is shown separately.'),
         bound.agent&&para('Protocol activity · '+bound.active+' active tasks · '+bound.completed+' completed'+(bound.lastActive?' · Last active '+new Date(bound.lastActive*1000).toLocaleString():'')),
         bound.agent&&ext('https://solscan.io/account/'+bound.agent,'Verify on-chain earnings'),' ',ext('https://solscan.io/tx/'+bound.signature,'Verify launch fee'),
         h('form',{onSubmit:add},h('label',null,'Cost description',h('input',{required:true,maxLength:150,value:note,onChange:e=>setNote(e.target.value)})),h('label',null,'Amount in SOL',h('input',{required:true,inputMode:'decimal',value:amount,onChange:e=>setAmount(e.target.value)})),h('button',{className:'brief-button'},'Record operating cost')),
-        ...costs.slice().sort((a,b)=>b.time.localeCompare(a.time)).map(c=>h('p',{key:c.id},c.note+' · '+sol(c.lamports)+' · '+new Date(c.time).toLocaleDateString())),para(msg)):para(readError||'Reading the launch receipt and AgenC account…'),
+        ...costs.slice().sort((a,b)=>b.time.localeCompare(a.time)).map(c=>h('p',{key:c.id},c.note+' · '+sol(c.lamports)+' · '+new Date(c.time).toLocaleDateString(),c.settlement&&h('span',null,' · ',nav('/settlements/?signature='+c.settlement,'Settlement receipt')))),para(msg)):para(readError||'Reading the launch receipt and AgenC account…'),
         bound&&readError&&para('Last successful read is displayed. Latest refresh failed.'),h('button',{className:'brief-button',onClick:()=>reload(n=>n+1)},'Refresh chain data')),
+      bound?.agent&&h(Reconcile,{key:mint+bound.agent,mint,agent:bound.agent,costs}),
       section('Run activity',para('This browser records each run when it starts and again when it finishes. A start without an outcome can be retried.'),
         h('dl',{className:'av-metrics'},...['started','completed','failed'].map(state=>metric(state==='started'?'Awaiting outcome':state==='completed'?'Completed':'Failed',String(rows.filter(r=>r.state===state).length)))),
         nav('/review','Open release review'),

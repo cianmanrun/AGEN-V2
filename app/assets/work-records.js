@@ -21,12 +21,12 @@ export function runs() {
 }
 export function launches() { return records(launchPrefix).sort((a,b)=>b.time.localeCompare(a.time)); }
 export function expenses(mint) {return records(costPrefix).filter(r=>r.mint===mint);}
-export function saveExpense(mint,amount,note) {
+export function saveExpense(mint,amount,note,settlement) {
   if(!/^\d{1,10}(\.\d{1,9})?$/.test(amount)||!note.trim())throw Error('Enter a positive SOL amount and a description.');
   const [whole,fraction='']=amount.split('.');
   const value=BigInt(whole)*1000000000n+BigInt(fraction.padEnd(9,'0'));
   if(!value)throw Error('The cost must be greater than zero.');
-  const row={id:crypto.randomUUID(),time:new Date().toISOString(),mint,lamports:value.toString(),note:note.trim()};
+  const row={id:crypto.randomUUID(),time:new Date().toISOString(),mint,lamports:value.toString(),note:note.trim(),...(settlement?{settlement}:{})};
   localStorage.setItem(costPrefix+row.id,JSON.stringify(row));
   window.dispatchEvent(new Event('agen-records'));
 }

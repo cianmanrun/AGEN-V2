@@ -19,7 +19,7 @@ async function readPage(key,signal){
   }
   throw Error('AgenC index unavailable.');
 }
-export function makeMarket(R,{page,section,para,ext}) {
+export function makeMarket(R,{page,section,para,ext,nav}) {
   const h=R.createElement;
   return function Market(){
     const [status,setStatus]=R.useState(''),[number,pageTo]=R.useState(1),[query,search]=R.useState('');
@@ -54,7 +54,7 @@ export function makeMarket(R,{page,section,para,ext}) {
     const current=feed?.key===key?feed:null;
     const matches=current?.items.filter(t=>[t.title,t.pda,t.taskType].join(' ').toLowerCase().includes(query.trim().toLowerCase()))||[];
     return page('AgenC orders','Explore posted rewards, eligibility and deadlines. Open an order on AgenC to review its current terms.',
-      section('Find work',h('div',{className:'av-filters'},h('label',null,'Order status',h('select',{value:status,onChange:e=>{setStatus(e.target.value);pageTo(1);}},...['','open','review','settled','cancelled'].map(v=>h('option',{value:v,key:v},v||'All statuses')))),
+      section('Find work',nav('/settlements/','Explore AgenC settlements'),h('div',{className:'av-filters'},h('label',null,'Order status',h('select',{value:status,onChange:e=>{setStatus(e.target.value);pageTo(1);}},...['','open','review','settled','cancelled'].map(v=>h('option',{value:v,key:v},v||'All statuses')))),
       h('label',null,'Search this page',h('input',{value:query,placeholder:'Title, task type or account',onChange:e=>search(e.target.value)}))),
       h('p',{role:'status'},message),h('button',{className:'brief-button',disabled:busy,onClick:()=>refresh(n=>n+1)},'Refresh orders')),
       section('Marketplace activity',current&&para('Page '+number+' of '+Math.max(1,Math.ceil(current.total/current.pageSize))+' · '+current.total+' orders'+(current.snapshot?' in this snapshot':'')),
@@ -63,7 +63,7 @@ export function makeMarket(R,{page,section,para,ext}) {
         para([t.status,t.taskType,t.rewardMint?t.rewardLamports+' base units of '+t.rewardMint:sol(t.rewardLamports)].join(' / ')),
         t.actionability?.detail&&para(t.actionability.detail),
         t.deadlineUnix>0&&para('Deadline · '+new Date(t.deadlineUnix*1000).toLocaleString()),
-        ext('https://agenc.ag/tasks/'+encodeURIComponent(t.pda),'View order on AgenC'),' · ',ext('https://solscan.io/account/'+encodeURIComponent(t.pda),'On-chain account'))),
+        ext('https://agenc.ag/tasks/'+encodeURIComponent(t.pda),'View order on AgenC'),' · ',nav('/settlements/?task='+encodeURIComponent(t.pda),'Find settlement'),' · ',ext('https://solscan.io/account/'+encodeURIComponent(t.pda),'On-chain account'))),
       h('div',{className:'av-controls'},h('button',{disabled:busy||number===1,onClick:()=>pageTo(n=>n-1)},'Previous'),h('button',{disabled:busy||!current||number*current.pageSize>=current.total,onClick:()=>pageTo(n=>n+1)},'Next'))));
   };
 }
