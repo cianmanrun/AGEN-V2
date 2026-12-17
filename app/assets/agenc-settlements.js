@@ -60,7 +60,7 @@ export function makeSettlements(R,{page,section,para,nav,ext}){
       h('p',null,'Task · ',ext('https://agenc.ag/tasks/'+r.taskPda,r.taskPda)),
       ...r.legs.map((l,i)=>h('article',{className:'av-record',key:i},h('h3',null,l.role+' · '+units(l.amount,r.currency)),ext('https://solscan.io/account/'+l.address,l.address))),
       amount(r.txFeeLamports)&&para('Transaction network fee · '+sol(r.txFeeLamports)),
-      ext('https://agenc.ag/receipt/'+sig,'Official AgenC receipt'),' · ',ext('https://solscan.io/tx/'+sig,'Solscan transaction'),
+      ext('https://agenc.ag/receipt/'+sig,'Official AgenC receipt'),' · ',ext('https://solscan.io/tx/'+sig,'Solscan transaction'),' ? ',h('a',{href:'../receipt-replay/?signature='+encodeURIComponent(sig)},'Replay on Solana'),
       r.currency.kind==='sol'&&r.legs.some(l=>l.role==='worker')&&h('p',null,nav('/planner/?payout='+sol(r.legs.filter(l=>l.role==='worker').reduce((n,l)=>n+BigInt(l.amount),0n)).split(' ')[0],'Plan with this worker payout')),
       btn('Download receipt JSON',()=>downloadJSON('agenc-receipt-'+sig+'.json',r)),' · ',h('a',{href:'?'+new URLSearchParams({view:'statement',signature:sig})},'Use in statement')),
       address.test(r.workerAgent)&&h(Track,{agent:r.workerAgent}));
